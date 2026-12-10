@@ -1,0 +1,21 @@
+# Project plan: local only
+PLAN.pdf
+
+# Downloaded data (see README for how to get it)
+data/raw/plantvillage/*
+!data/raw/plantvillage/.gitkeep
+data/raw/plantvillage_meta.csv
+data/raw/plantdoc/
+data/raw/glove*
+
+# Python
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+
+# Local tooling
+.env
+.remember/
+.claude/settings.local.json
+CLAUDE.md
