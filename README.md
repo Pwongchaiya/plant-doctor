@@ -16,7 +16,7 @@ Plant Doctor diagnoses tomato leaf disease from a photo and an optional typed de
 
 `src/pipeline.py` will run the steps in order, and `app.py` will put a Gradio interface on top.
 
-For the design of each part, see the [system docs](systems-doc/README.md).
+For the design of each part, see the [system docs](systems-doc/README.md), or read them on the [docs site](https://pwongchaiya.github.io/plant-doctor/).
 
 ## Setup
 
