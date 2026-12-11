@@ -151,7 +151,7 @@ The test sends one short description and one empty string. For the description, 
 8. Restart any running app or notebook, because the old weights stay in memory.
 9. Run the contract test.
 10. Run the test-split evaluation again, and replace the files in `outputs/nlp/`.
-11. Tell the merge owner to tune [fusion](4-fusion.md) again on validation data.
+11. Tell Phakphoom Wongchaiya to tune [fusion](4-fusion.md) again on validation data.
 
 Pass text to the model as a TensorFlow string tensor, such as `tf.constant([[text]])`. Keras 3.16 rejects NumPy string arrays with `ValueError: Invalid dtype`.
 
