@@ -19,6 +19,12 @@ def fix(html):
     return re.sub(r'href="((?!https?:)[^"#]+)\.md(?=["#])', r'href="\1.html', html)
 
 
+def _has_anchor(html, anchor):
+    """Take page HTML and an anchor. Return True if the page has that id, or routes hashes in JS."""
+    # ponytail: a page with a hashchange handler owns its hashes (tabs, #case/step), so trust it.
+    return f'id="{anchor}"' in html or "hashchange" in html
+
+
 def broken_links(site):
     """Take the site folder. Return a list of "page: link" strings that do not resolve."""
     bad = []
@@ -39,12 +45,17 @@ def broken_links(site):
                 target /= "index.html"
             if not target.is_file():
                 bad.append(f"{page.name}: {link}")
-            elif anchor and f'id="{anchor}"' not in target.read_text("utf-8"):
+            elif anchor and not _has_anchor(target.read_text("utf-8"), anchor):
                 bad.append(f"{page.name}: {link} (no such heading)")
     return bad
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and len(sys.argv) == 1:
+    assert _has_anchor('<h2 id="a">', "a") and not _has_anchor("<h2>", "a")
+    assert _has_anchor('<script>addEventListener("hashchange", f)</script>', "tab")
+    print("self-check passed")
+
+if __name__ == "__main__" and len(sys.argv) > 1:
     site = Path(sys.argv[1])
     pages = list(site.rglob("*.html"))
     assert len(pages) >= 10, f"expected at least 10 pages, found {len(pages)}"
