@@ -81,7 +81,7 @@ Four rules apply to every component:
 - **One item in, one item out.** Results have no batch dimension: `(10,)`, not `(1, 10)`.
 - **Each model loads once.** A component loads its weights on the first call, from its own folder in `models/`.
 
-For a walkthrough of five example cases, open [technical-walkthrough.html](redesign/technical-walkthrough.html) from a clone of the repo. GitHub shows HTML files as source code.
+For a walkthrough of five example cases, open the [technical walkthrough](https://pwongchaiya.github.io/plant-doctor/redesign/technical-walkthrough.html).
 
 ## When the pipeline stops or abstains
 
