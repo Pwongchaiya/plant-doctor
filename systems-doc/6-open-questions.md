@@ -79,7 +79,7 @@
 
 - **Question:** fusion can abstain when the label is healthy. Does the pipeline still make the warning image, or skip it?
 - **Why it matters:** one view is that abstaining stops the diagnosis, so no image should follow.
-- **Affects:** [System overview](0-overview.md#when-the-pipeline-stops-or-abstains), [CycleGAN](5-cyclegan.md#diagram), [Technical walkthrough](redesign/technical-walkthrough.html)
+- **Affects:** [System overview](0-overview.md#when-the-pipeline-stops-or-abstains), [CycleGAN](5-cyclegan.md#diagram), [Technical walkthrough](https://pwongchaiya.github.io/plant-doctor/redesign/technical-walkthrough.html)
 
 ### 10. CycleGAN at 64 x 64
 
