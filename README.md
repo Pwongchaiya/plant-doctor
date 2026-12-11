@@ -8,13 +8,15 @@ Plant Doctor diagnoses tomato leaf disease from a photo and an optional typed de
 
 | Step | Module | Model | Owner |
 |---|---|---|---|
-| 1. Reject photos that aren't usable leaves | `src/ae_model.py` | Convolutional autoencoder | Person 4 |
-| 2. Classify the photo | `src/cnn_model.py` | CNN | Person 1 |
-| 3. Classify the symptom text | `src/nlp_model.py` | BiLSTM | Person 2 |
-| 4. Combine both, or abstain if unsure | `src/fusion.py` | Weighted average | Everyone |
-| 5. Show the healed leaf and warning signs | `src/gan_model.py` | CycleGAN | Person 3 |
+| 1. Reject photos that are not usable leaves | `src/ae_model.py` | Convolutional autoencoder | Mohiveer Kahlon |
+| 2. Classify the photo | `src/cnn_model.py` | CNN | Phakphoom Wongchaiya |
+| 3. Classify the symptom text | `src/nlp_model.py` | BiLSTM | Daniel Rice |
+| 4. Combine both, or abstain if the result is uncertain | `src/fusion.py` | Weighted average | Everyone |
+| 5. Show the healed leaf and warning signs | `src/gan_model.py` | CycleGAN | Daniel Merced |
 
 `src/pipeline.py` will run the steps in order, and `app.py` will put a Gradio interface on top.
+
+For the design of each part, see the [system docs](systems-doc/README.md).
 
 ## Setup
 
@@ -30,7 +32,7 @@ Run all commands from the repo root.
 
 1. Read `src/config.py` and `src/contracts.py`. Import from them instead of redefining labels, sizes or types.
 2. Implement your module in `src/`. Its docstring names the functions it must expose.
-3. Use `src/mocks.py` to stand in for models that aren't ready.
+3. Use `src/mocks.py` to stand in for models that are not ready.
 4. Before you merge, run your contract test. It fails until your module is implemented.
 
    ```bash
@@ -51,7 +53,7 @@ Downloaded image datasets and GloVe vectors are not committed.
 | PlantDoc | Field-photo test | [pratikkayal/PlantDoc-Dataset](https://github.com/pratikkayal/PlantDoc-Dataset) | `data/raw/plantdoc/` |
 | GloVe 6B, 100-d | Text embeddings | Stanford NLP | `data/raw/glove.6B.100d.txt` |
 
-Once they are written, `src/download_data.py` will fetch PlantVillage and `src/make_splits.py` will create the splits in `data/processed/`.
+These scripts are not written yet. `src/download_data.py` will download PlantVillage, and `src/make_splits.py` will create the splits in `data/processed/`.
 
 ## Running the system
 
