@@ -8,10 +8,10 @@ Log every prompt: tool, purpose, prompt summary, what was kept, what was changed
 |---|---|---|---|---|
 | Claude Code | Project skeleton | Create the repo layout from the project plan, with no models built | | |
 
-## Person 1 (CNN)
+## Phakphoom Wongchaiya (CNN)
 
-## Person 2 (NLP)
+## Daniel Rice (NLP)
 
-## Person 3 (CycleGAN)
+## Daniel Merced (CycleGAN)
 
-## Person 4 (Autoencoder)
+## Mohiveer Kahlon (Autoencoder)

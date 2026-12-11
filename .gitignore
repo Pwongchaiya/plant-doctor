@@ -1,5 +1,7 @@
-# Project plan: local only
+# Project plans: local only
 PLAN.pdf
+systems-doc/BUILD_PLAN.md
+systems-doc/TWO_PAGES_PLAN.md
 
 # Downloaded data (see README for how to get it)
 data/raw/plantvillage/*
