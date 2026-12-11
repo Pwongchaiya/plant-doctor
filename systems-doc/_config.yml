@@ -1,0 +1,6 @@
+# GitHub Pages settings for https://pwongchaiya.github.io/plant-doctor/
+title: Plant Doctor
+url: https://pwongchaiya.github.io
+baseurl: /plant-doctor
+description: System docs for a tomato leaf disease diagnosis project
+exclude: [BUILD_PLAN.md, TWO_PAGES_PLAN.md, redesign/4-poster-deck.html]
