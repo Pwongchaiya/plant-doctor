@@ -32,4 +32,5 @@ class PipelineResult(TypedDict):
     tips: NotRequired[str]
     # present only when a CycleGAN pair exists for the label:
     healed: NotRequired[ImageU8]  # (128, 128, 3)
+    # present in the same case, and also for a healthy leaf:
     warning: NotRequired[ImageU8]  # (128, 128, 3)
