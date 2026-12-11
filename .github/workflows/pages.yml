@@ -1,0 +1,36 @@
+name: Publish docs site
+
+on:
+  push:
+    branches: [main]
+    paths: [systems-doc/**, tests/check_site.py, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./systems-doc
+          destination: ./_site
+      - name: Fix links that only work in the repo, then check every link
+        run: |
+          sudo chown -R "$USER" _site
+          python tests/check_site.py _site
+      - uses: actions/upload-pages-artifact@v3
+      - id: deploy
+        uses: actions/deploy-pages@v4
