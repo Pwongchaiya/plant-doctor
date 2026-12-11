@@ -12,8 +12,8 @@ These pages show how the parts of Plant Doctor fit together. They are for the fo
 | [NLP](3-nlp.md) | Step 3. From symptom text to 10 class probabilities |
 | [Fusion](4-fusion.md) | Step 4. Combine both vectors, or abstain |
 | [CycleGAN](5-cyclegan.md) | Step 5. Healed and warning images |
-| [Technical walkthrough](redesign/technical-walkthrough.html) | For engineers: five example cases, and the data, layers, failures and limits of each step. Open it from a clone of the repo, because GitHub shows HTML files as source code |
-| [Product story](redesign/product-story.html) | For non-technical readers: one leaf, from start to finish. Open it from a clone |
+| [Technical walkthrough](https://pwongchaiya.github.io/plant-doctor/redesign/technical-walkthrough.html) | For engineers: five example cases, and the data, layers, failures and limits of each step. |
+| [Product story](https://pwongchaiya.github.io/plant-doctor/redesign/product-story.html) | For non-technical readers: one leaf, from start to finish. |
 | [Open questions](6-open-questions.md) | Temporary. What the team has not decided yet |
 
 Step 6, care tips, is in the [overview](0-overview.md#app-and-care-tips).
@@ -21,7 +21,7 @@ Step 6, care tips, is in the [overview](0-overview.md#app-and-care-tips).
 ## Reading order
 
 1. Read the [System overview](0-overview.md).
-2. Open the [technical walkthrough](redesign/technical-walkthrough.html) and step through the five cases.
+2. Open the [technical walkthrough](https://pwongchaiya.github.io/plant-doctor/redesign/technical-walkthrough.html) and step through the five cases.
 3. Read the page for your own component.
 4. Read the pages that yours connects to. The "Previous" and "Next" links at the top of each component page show them.
 
