@@ -126,7 +126,7 @@ The test sends a random image, 300 pixels high and 220 wide. It checks the outpu
 6. Restart any running app or notebook, because the old weights stay in memory.
 7. Run the contract test.
 8. Run the test-split evaluation again, and replace the files in `outputs/cnn/`.
-9. Tell the merge owner to tune [fusion](4-fusion.md) again on validation data.
+9. Tune [fusion](4-fusion.md) again on validation data.
 10. Score the healed images again, and send the new number to Daniel Merced.
 
 ## Explanation
