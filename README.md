@@ -18,6 +18,9 @@ Plant Doctor diagnoses tomato leaf disease from a photo and an optional typed de
 
 For the design of each part, see the [system docs](systems-doc/README.md), or read them on the [docs site](https://pwongchaiya.github.io/plant-doctor/).
 
+- [Technical walkthrough](https://pwongchaiya.github.io/plant-doctor/redesign/technical-walkthrough.html): for engineers. Five example cases, step by step.
+- [Product story](https://pwongchaiya.github.io/plant-doctor/redesign/product-story.html): for non-technical readers. One leaf, from start to finish.
+
 ## Setup
 
 ```bash
