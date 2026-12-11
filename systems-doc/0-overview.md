@@ -1,6 +1,6 @@
 # System overview
 
-**Status:** Planned. The shared contracts exist, but no model or pipeline code is built yet.
+**Status:** Partly built. The shared contracts, fusion, care tips and pipeline are built. The four models and the app are not.
 
 This page shows how the parts of Plant Doctor connect. Each component has its own page with the details.
 
@@ -60,7 +60,7 @@ flowchart TD
 
 The numbers give the order in which `pipeline.run` calls the components. The CNN and NLP models do not depend on each other.
 
-The diagram leaves out one unresolved case: an uncertain result whose label is healthy. See [Open decisions](#open-decisions).
+An uncertain result gets no images, even when its label is healthy.
 
 ## Component inputs and outputs
 

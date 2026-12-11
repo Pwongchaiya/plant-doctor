@@ -1,8 +1,8 @@
 # Fusion
 
 - **Job:** combine the photo and text probabilities into one diagnosis, or abstain.
-- **Owner:** Everyone. The merge owner is TBD.
-- **Status:** Planned. `src/fusion.py` is a stub, so the commands on this page work only after it is implemented.
+- **Owner:** Phakphoom Wongchaiya
+- **Status:** Built, with untuned settings.
 
 **Previous:** [CNN](2-cnn.md) and [NLP](3-nlp.md) | **Next:** [CycleGAN](5-cyclegan.md) | [System overview](0-overview.md) | [Glossary](README.md#glossary)
 
@@ -57,24 +57,24 @@ flowchart TD
 
 `fuse` uses four settings:
 
-| Constant | Key in `models/fusion.json` | Placeholder | Meaning |
-|---|---|---|---|
-| `W_CNN` | `w_cnn` | 0.7 | Weight of `p_img` |
-| `W_NLP` | `w_nlp` | 0.3 | Weight of `p_txt` |
-| `MIN_CONF` | `min_conf` | 0.55 | Lowest confidence that gives a diagnosis |
-| `DISAGREE_GAP` | `disagree_gap` | 0.5 | Limit that both top probabilities must exceed for a conflict |
+| Key in `models/fusion.json` | Placeholder | Meaning |
+|---|---|---|
+| `w_cnn` | 0.7 | Weight of `p_img` |
+| `w_nlp` | 0.3 | Weight of `p_txt` |
+| `min_conf` | 0.55 | Lowest confidence that gives a diagnosis |
+| `disagree_gap` | 0.5 | Limit that both top probabilities must exceed for a conflict |
 
 All four values are untuned placeholders. After tuning, the values in `models/fusion.json` replace them.
 
 The rules are:
 
-- **Average.** With text, `probs = W_CNN * p_img + W_NLP * p_txt`. Without text, `probs` is `p_img`, and the weights are not used.
-- **Low confidence.** Fusion abstains if the top value of `probs` is less than `MIN_CONF`. A value equal to `MIN_CONF` passes.
+- **Average.** With text, `probs = w_cnn * p_img + w_nlp * p_txt`. Without text, `probs` is `p_img`, and the weights are not used.
+- **Low confidence.** Fusion abstains if the top value of `probs` is less than `min_conf`. A value equal to `min_conf` passes.
 - **Conflict.** `conflict` is `True` only if all of these are true:
   - The user gave text.
   - The top class of `p_img` is different from the top class of `p_txt`.
-  - The top probability of `p_img` is greater than `DISAGREE_GAP`.
-  - The top probability of `p_txt` is greater than `DISAGREE_GAP`. A value equal to the limit does not count.
+  - The top probability of `p_img` is greater than `disagree_gap`.
+  - The top probability of `p_txt` is greater than `disagree_gap`. A value equal to the limit does not count.
 - **Abstain.** `abstain` is `True` if the confidence is low, or if there is a conflict, or both.
 
 ### Inputs and outputs
@@ -99,13 +99,13 @@ The return value is a dictionary. [`src/contracts.py`](../src/contracts.py) defi
 | `cnn_label` | `str`, full class name | Top class of `p_img` |
 | `nlp_label` | `str`, or `None` if the user gave no text | Top class of `p_txt` |
 
-**Requirement: `fuse` must convert `conflict` with `bool()`.** The comparison of two NumPy values gives a `numpy.bool_`, not a Python `bool`. The pipeline saves its result with `json.dumps(..., default=str)`, which writes a `numpy.bool_` as the string `"True"` or `"False"`. Code that reads `result.json` would then treat `"False"` as true, because it is a non-empty string.
+**Requirement: `fuse` must convert `conflict` with `bool()`.** The comparison of two NumPy values gives a `numpy.bool_`, not a Python `bool`. The pipeline saves its result with `json.dumps`, which raises an error for a `numpy.bool_`.
 
 ### Files
 
 | File | Written by | Used for |
 |---|---|---|
-| `models/fusion.json` | Merge owner | The tuned settings: `w_cnn`, `w_nlp`, `min_conf` and `disagree_gap`, all floats |
+| `models/fusion.json` | Phakphoom Wongchaiya | The tuned settings: `w_cnn`, `w_nlp`, `min_conf` and `disagree_gap`, all floats |
 | `notebooks/05_full_system.ipynb` | Everyone | Tuning on validation pairs, and the final evaluation on test pairs |
 
 Fusion has no weights file. It writes no files itself. The pipeline saves the result, as the [overview](0-overview.md#final-result-pipelineresult) describes.
@@ -121,7 +121,7 @@ Fusion has no weights file. It writes no files itself. The pipeline saves the re
 | A vector has a batch dimension, `(1, 10)` | The contract does not allow it. Fusion can raise an error |
 | A vector contains NaN | No error, but a wrong result. The confidence is NaN, and the low-confidence rule does not catch it |
 | `w_cnn` and `w_nlp` do not add up to 1 | No error, but `probs` does not add up to 1, and the confidence is wrong |
-| `models/fusion.json` is missing | TBD. The team has not defined whether `fuse` uses the placeholders or raises an error |
+| `models/fusion.json` is missing | No error. `fuse` uses the placeholders and prints a warning |
 
 For the messages and tips that the user gets, see [When the pipeline stops or abstains](0-overview.md#when-the-pipeline-stops-or-abstains).
 
@@ -148,7 +148,13 @@ To see the other paths, change one part of the command:
 
 ### Test it
 
-`fuse` has no contract test of its own. The pipeline test covers it indirectly, so this test depends on `src/pipeline.py` being implemented too. With mock models, it needs no trained weights.
+`tests/test_fusion.py` checks the agree, conflict, no-text and low-confidence cases with the placeholder settings:
+
+```bash
+pytest -q tests/test_fusion.py
+```
+
+The pipeline contract test covers `fuse` indirectly. With mock models, it needs no trained weights.
 
 Bash:
 
@@ -164,7 +170,7 @@ pytest -q tests/test_contracts.py -k pipeline
 Remove-Item Env:PLANT_DOCTOR_MOCK
 ```
 
-The test runs the pipeline once with a text. It checks that `label` is in `config.CLASSES` and that `confidence` is from 0 to 1. It does not check `abstain`, `conflict`, the weights or the no-text case.
+The contract test runs the pipeline once with a text. It checks that `label` is in `config.CLASSES` and that `confidence` is from 0 to 1. It does not check `abstain`, `conflict`, the weights or the no-text case.
 
 ### Tune the weights and abstain limits
 
@@ -215,4 +221,4 @@ Tune again when the CNN or NLP weights change.
 - **The weights are the same for every class.** Fusion does not know that one model may be better at some diseases than the other.
 - **Text validation data is small.** It comes from the human-written evaluation set, which also supplies the test split. The exact division is an [open decision](0-overview.md#open-decisions).
 - **The pairs are artificial.** The photo and the description show the same class, but they do not describe the same plant.
-- **Healthy but uncertain is not decided.** Fusion can abstain when the label is healthy. What the pipeline does next is an [open decision](0-overview.md#open-decisions).
+- **Healthy can also be uncertain.** Fusion can abstain when the label is healthy. The pipeline then gives general tips and no warning image.

@@ -26,11 +26,16 @@ jobs:
         # A module that is still a docstring stub has no "def", so its contract test is left out.
         # The test starts to run as soon as the module has code.
         run: |
-          skip=()
-          for pair in cnn_model:cnn nlp_model:nlp ae_model:ae gan_model:gan pipeline:pipeline_keys; do
+          # The pipeline test runs in the next step, with mock models.
+          skip=(--deselect tests/test_contracts.py::test_pipeline_keys)
+          for pair in cnn_model:cnn nlp_model:nlp ae_model:ae gan_model:gan; do
             if ! grep -q '^def ' "src/${pair%%:*}.py"; then
               echo "::notice::src/${pair%%:*}.py is a stub, so test_${pair##*:} does not run"
               skip+=(--deselect "tests/test_contracts.py::test_${pair##*:}")
             fi
           done
           python -m pytest -q "${skip[@]}"
+      - name: Run the pipeline contract test with mock models
+        env:
+          PLANT_DOCTOR_MOCK: "1"
+        run: python -m pytest -q tests/test_contracts.py -k pipeline

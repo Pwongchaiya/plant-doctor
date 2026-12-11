@@ -10,15 +10,15 @@
 
 | # | Question | Owner | Answer |
 |---|---|---|---|
-| 1 | [Who is the merge owner?](#1-merge-owner) | Everyone | |
+| 1 | [Who is the merge owner?](#1-merge-owner) | Everyone | Phakphoom Wongchaiya owns the shared files and sets the final fusion values. Anyone can merge pull requests |
 | 2 | [Which descriptions can the paraphrase prompt use as examples?](#2-examples-in-the-paraphrase-prompt) | Daniel Rice | |
 | 3 | [How do we divide the 150 descriptions between validation and test?](#3-validation-and-test-split-for-text) | Daniel Rice | |
 | 4 | [Which model becomes `cnn.keras`?](#4-final-cnn-model) | Phakphoom Wongchaiya | |
 | 5 | [Which resize method does training use?](#5-resize-method-in-training) | Phakphoom Wongchaiya | |
 | 6 | [What do we use to choose the latent size?](#6-choice-of-latent-size) | Mohiveer Kahlon | |
-| 7 | [How do we build validation pairs and tune fusion?](#7-fusion-tuning-steps) | Merge owner | |
-| 8 | [Which fusion setting is best, and what if `fusion.json` is missing?](#8-fusion-trade-off-and-missing-file) | Merge owner | |
-| 9 | [Does a healthy but uncertain result get a warning image?](#9-healthy-but-uncertain) | Everyone | |
+| 7 | [How do we build validation pairs and tune fusion?](#7-fusion-tuning-steps) | Phakphoom Wongchaiya | |
+| 8 | [Which fusion setting is best, and what if `fusion.json` is missing?](#8-fusion-trade-off-and-missing-file) | Phakphoom Wongchaiya | Missing file: use the placeholders and print a warning. The best setting is still open |
+| 9 | [Does a healthy but uncertain result get a warning image?](#9-healthy-but-uncertain) | Everyone | No. The pipeline skips it |
 | 10 | [What if the CycleGAN trains at 64 x 64?](#10-cyclegan-at-64-x-64) | Daniel Merced | |
 | 11 | [What is the `source` value for PlantWild prompts?](#11-source-value-for-plantwild-prompts) | Daniel Rice | |
 | 12 | [Which keys does `thresholds.json` need?](#12-keys-in-thresholdsjson) | Mohiveer Kahlon | |

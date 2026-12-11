@@ -42,13 +42,14 @@ Each component page has the same three parts:
 | Part | Files | Owner | Status |
 |---|---|---|---|
 | Shared code | `src/config.py`, `src/contracts.py`, `src/preprocess.py`, `src/mocks.py` | Shared | Built |
-| Data and split scripts | `src/download_data.py`, `src/make_splits.py` | Phakphoom Wongchaiya | Planned |
+| Data and split scripts | `src/download_data.py`, `src/make_splits.py` | Phakphoom Wongchaiya | Built |
 | Autoencoder | `src/ae_model.py` | Mohiveer Kahlon | Planned |
 | CNN | `src/cnn_model.py` | Phakphoom Wongchaiya | Planned |
 | NLP | `src/nlp_model.py` | Daniel Rice | Planned |
-| Fusion | `src/fusion.py` | Everyone. The merge owner is TBD | Planned |
+| Fusion | `src/fusion.py` | Phakphoom Wongchaiya | Built, not tuned |
 | CycleGAN | `src/gan_model.py` | Daniel Merced | Planned |
-| Care tips, pipeline and app | `src/care_tips.py`, `src/pipeline.py`, `app.py` | Everyone. The merge owner is TBD | Planned |
+| Care tips and pipeline | `src/care_tips.py`, `src/pipeline.py` | Phakphoom Wongchaiya | Built |
+| App | `app.py` | Phakphoom Wongchaiya | Planned |
 
 The contract tests in `tests/test_contracts.py` exist. Each one fails until its module is implemented.
 
@@ -94,7 +95,6 @@ When you finish a part, change its status here and at the top of its page.
 | Label | The top class of the fused vector, as a full class name. In the split CSV files, `label` is the class index instead | [Fusion](4-fusion.md) |
 | Latent vector | The small list of numbers between the encoder and the decoder. The default length is 128 | [Autoencoder](1-autoencoder.md) |
 | LSTM | Long short-term memory. A layer that reads tokens in order | [NLP](3-nlp.md) |
-| Merge owner | The person who merges the shared files and sets the final fusion values. TBD | [Fusion](4-fusion.md) |
 | Mock | A fake model that returns values with the correct shape and type. Use mocks before the real models are ready | [Fusion](4-fusion.md#test-it) |
 | Mode collapse | A training failure in which a generator gives similar output for every photo | [CycleGAN](5-cyclegan.md#limits) |
 | Normal leaf | A tomato leaf photo from any of the 10 classes, healthy or diseased. The opposite of an anomaly | [Autoencoder](1-autoencoder.md) |
