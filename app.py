@@ -1,4 +1,4 @@
 """Gradio UI over pipeline.run.
 
-Owner: Everyone (Person 1 merges). Not implemented yet.
+Owner: Everyone (merge owner TBD). Not implemented yet.
 """
