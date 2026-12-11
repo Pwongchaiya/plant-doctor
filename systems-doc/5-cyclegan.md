@@ -56,7 +56,7 @@ The pipeline gives each function a different image:
 | Healthy | Not called | The original photo |
 | Disease not in `available_diseases()` | Not called | Not called |
 | Uncertain, and the label is a disease | Not called | Not called |
-| Uncertain, and the label is healthy | Not called | TBD. See [Open decisions](0-overview.md#open-decisions) |
+| Uncertain, and the label is healthy | Not called | Not called |
 
 ## Reference
 
