@@ -5,6 +5,7 @@ Owner: Phakphoom Wongchaiya
 
 import numpy as np
 import tensorflow as tf
+from PIL import Image
 from tensorflow.keras import layers
 from config import CNN_SIZE, MODEL_DIR, NUM_CLASSES
 from preprocess import load_image
@@ -36,6 +37,21 @@ def build_model(dropout_rate=0.3, kernel_size=3):
     return tf.keras.Model(inputs=image_input, outputs=class_probabilities, name="cnn_model")
 
 
+def center_square(image):
+    """Input: uint8 RGB array (H, W, 3), image path or PIL image. Output: PIL RGB image centre-cropped to a square, matching how the ship model was trained."""
+
+    if isinstance(image, Image.Image):
+        photo = image
+    elif isinstance(image, (str, bytes)) or hasattr(image, "__fspath__"):
+        photo = Image.open(image)
+    else:
+        photo = Image.fromarray(np.asarray(image).astype("uint8"))
+    photo = photo.convert("RGB")
+    side = min(photo.size)
+    left, top = (photo.width - side) // 2, (photo.height - side) // 2
+    return photo.crop((left, top, left + side, top + side))
+
+
 def predict_image(image):
     """Input: uint8 RGB array (H, W, 3) or image path. Output: (10,) float32 probabilities in config.CLASSES order."""
 
@@ -44,7 +60,7 @@ def predict_image(image):
     if _loaded_model is None:
         _loaded_model = tf.keras.models.load_model(WEIGHTS_PATH)
 
-    image_batch = load_image(image, CNN_SIZE)[None]
+    image_batch = load_image(center_square(image), CNN_SIZE)[None]
 
     return _loaded_model.predict(image_batch, verbose=0)[0].astype("float32")
 
@@ -57,4 +73,8 @@ if __name__ == "__main__":
     blank_image_batch = np.zeros((1, CNN_SIZE, CNN_SIZE, 3), dtype="float32")
     probabilities = untrained_model(blank_image_batch, training=False).numpy()[0]
     assert abs(probabilities.sum() - 1.0) < 1e-3, "Probabilities do not sum to 1."
+    wide_photo = np.zeros((60, 100, 3), dtype="uint8")
+    wide_photo[:, 20:80] = 255
+    cropped_photo = np.asarray(center_square(wide_photo))
+    assert cropped_photo.shape == (60, 60, 3) and cropped_photo.min() == 255, "center_square does not keep the centre square."
     print("CNN model built and tested successfully.")
