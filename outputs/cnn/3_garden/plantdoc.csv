@@ -1,0 +1,3 @@
+model,field_accuracy,Bacterial_spot,Early_blight,Late_blight,Leaf_Mold,Septoria_leaf_,Spider_mites T,Tomato_Yellow_,Tomato_mosaic_,healthy,predicted_healthy_share
+small CNN (from scratch),0.2306,0.1,0.58,0.59,0.03,0.21,0.0,0.09,0.02,0.02,0.005
+MobileNetV2 (fine-tuned),0.2574,0.01,0.55,0.86,0.03,0.3,0.0,0.0,0.0,0.0,0.0

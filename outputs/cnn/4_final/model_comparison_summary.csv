@@ -1,0 +1,5 @@
+model,dataset,photos,accuracy,macro_f1
+original small CNN,lab test,2748,0.9625,0.9585
+shipped MobileNetV2,lab test,2748,0.9338,0.9161
+original small CNN,garden test,224,0.2455,0.1609
+shipped MobileNetV2,garden test,224,0.4821,0.4276

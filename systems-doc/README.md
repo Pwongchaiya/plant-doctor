@@ -44,7 +44,7 @@ Each component page has the same three parts:
 | Shared code | `src/config.py`, `src/contracts.py`, `src/preprocess.py`, `src/mocks.py` | Shared | Built |
 | Data and split scripts | `src/download_data.py`, `src/make_splits.py` | Phakphoom Wongchaiya | Built |
 | Autoencoder | `src/ae_model.py` | Mohiveer Kahlon | Planned |
-| CNN | `src/cnn_model.py` | Phakphoom Wongchaiya | Planned |
+| CNN | `src/cnn_model.py` | Phakphoom Wongchaiya | Built |
 | NLP | `src/nlp_model.py` | Daniel Rice | Planned |
 | Fusion | `src/fusion.py` | Phakphoom Wongchaiya | Built, not tuned |
 | CycleGAN | `src/gan_model.py` | Daniel Merced | Planned |

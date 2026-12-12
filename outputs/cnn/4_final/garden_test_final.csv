@@ -1,0 +1,15 @@
+metric,value
+garden_test_accuracy,0.4821
+garden_test_accuracy_without_near_copies,0.4744
+garden_test_macro_f1,0.4276
+garden_test_photos,224.0
+lab_test_accuracy,0.9338
+garden_recall_Bacterial_spot,0.364
+garden_recall_Early_blight,0.593
+garden_recall_Late_blight,0.667
+garden_recall_Leaf_Mold,0.37
+garden_recall_Septoria_leaf_,0.4
+garden_recall_Spider_mites T,0.0
+garden_recall_Tomato_Yellow_,0.696
+garden_recall_Tomato_mosaic_,0.188
+garden_recall_healthy,0.579
