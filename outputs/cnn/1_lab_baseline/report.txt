@@ -1,0 +1,19 @@
+model: cnn_adamw_lr0.001_1212-0325_val0.965.keras
+test accuracy: 0.963
+
+                precision    recall  f1-score   support
+
+Bacterial_spot      0.957     0.959     0.958       368
+  Early_blight      0.877     0.934     0.904       152
+   Late_blight      0.979     0.959     0.969       244
+     Leaf_Mold      1.000     0.962     0.980       156
+Septoria_leaf_      0.977     0.949     0.963       273
+Spider_mites T      0.946     0.946     0.946       276
+   Target_Spot      0.870     0.957     0.911       188
+Tomato_Yellow_      1.000     0.970     0.985       793
+Tomato_mosaic_      1.000     1.000     1.000        65
+       healthy      0.943     0.996     0.969       233
+
+      accuracy                          0.963      2748
+     macro avg      0.955     0.963     0.958      2748
+  weighted avg      0.964     0.963     0.963      2748

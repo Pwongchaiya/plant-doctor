@@ -1,0 +1,7 @@
+model,lab_test_accuracy,field_test_accuracy,field_predicted_healthy_share
+small CNN (before),0.9625,0.2455,0.004
+small CNN + PlantDoc (after),0.9148,0.3616,0.112
+MobileNetV2 128 (before),0.9341,0.2723,0.0
+MobileNetV2 224 + PlantDoc (after),0.9138,0.4554,0.054
+"MobileNetV2 224 + PlantDoc 50%, 60 layers, garden val (after)",0.8359,0.4554,0.089
+"MobileNetV2 224 fully frozen + PlantDoc 25%, garden val (after)",0.6765,0.375,0.223
