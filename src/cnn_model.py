@@ -29,7 +29,7 @@ def build_model(dropout_rate=0.3):
         features = layers.MaxPooling2D()(features)
         features = layers.Dropout(dropout_rate)(features)
 
-    features = layers.Conv2D(128, 3, padding="same", activation="relu", name="last_conv")(features)  # Grad-CAM reads this layer by name
+    features = layers.Conv2D(128, 3, padding="same", activation="relu", name="last_conv")(features)
     features = layers.GlobalAveragePooling2D()(features)
     features = layers.Dropout(0.3)(features)
     class_probabilities = layers.Dense(NUM_CLASSES, activation="softmax")(features)
@@ -45,7 +45,7 @@ def predict_image(image):
     if _loaded_model is None:
         _loaded_model = tf.keras.models.load_model(WEIGHTS_PATH)
 
-    image_batch = load_image(image, CNN_SIZE)[None]  # [None] adds the batch dimension: (1, 128, 128, 3)
+    image_batch = load_image(image, CNN_SIZE)[None]
 
     return _loaded_model.predict(image_batch, verbose=0)[0].astype("float32")
 
