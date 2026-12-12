@@ -13,13 +13,15 @@ WEIGHTS_PATH = MODEL_DIR / "cnn" / "cnn.keras"
 _loaded_model = None
 
 
-def build_model(dropout_rate=0.15):
+def build_model(dropout_rate=0.3):
     """Input: conv-block dropout rate. Output: an uncompiled Keras model, (None, 128, 128, 3) in [0, 1] -> (None, 10) softmax."""
 
     image_input = layers.Input(shape=(CNN_SIZE, CNN_SIZE, 3))
-    features = layers.RandomFlip("horizontal_and_vertical")(image_input)  # augmentation runs only in training
+    features = layers.RandomFlip("horizontal_and_vertical")(image_input)
     features = layers.RandomRotation(0.1)(features)
     features = layers.RandomZoom(0.1)(features)
+    features = layers.RandomBrightness(0.2, value_range=(0, 1))(features)
+    features = layers.RandomContrast(0.2, value_range=(0, 1))(features)
 
     for filter_count in [32, 64, 128]:
         features = layers.Conv2D(filter_count, 3, padding="same", activation="relu")(features)
