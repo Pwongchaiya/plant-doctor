@@ -14,7 +14,7 @@ _loaded_model = None
 
 
 def build_model(dropout_rate=0.3):
-    """Input: conv-block dropout rate. Output: an uncompiled Keras model, (None, 128, 128, 3) in [0, 1] -> (None, 10) softmax."""
+    """Input: dropout rate before the softmax layer. Output: an uncompiled Keras model, (None, 128, 128, 3) in [0, 1] -> (None, 10) softmax."""
 
     image_input = layers.Input(shape=(CNN_SIZE, CNN_SIZE, 3))
     features = layers.RandomFlip("horizontal_and_vertical")(image_input)
@@ -27,11 +27,10 @@ def build_model(dropout_rate=0.3):
         features = layers.Conv2D(filter_count, 3, padding="same", activation="relu")(features)
         features = layers.BatchNormalization()(features)
         features = layers.MaxPooling2D()(features)
-        features = layers.Dropout(dropout_rate)(features)
 
     features = layers.Conv2D(128, 3, padding="same", activation="relu", name="last_conv")(features)
     features = layers.GlobalAveragePooling2D()(features)
-    features = layers.Dropout(0.3)(features)
+    features = layers.Dropout(dropout_rate)(features)
     class_probabilities = layers.Dense(NUM_CLASSES, activation="softmax")(features)
 
     return tf.keras.Model(inputs=image_input, outputs=class_probabilities, name="cnn_model")
