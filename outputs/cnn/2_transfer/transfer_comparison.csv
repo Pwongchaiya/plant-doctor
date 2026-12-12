@@ -1,0 +1,3 @@
+model,parameters,val_accuracy,test_accuracy,training_minutes
+small CNN (from scratch),243018,0.9648,0.9625,
+MobileNetV2 (fine-tuned),2270794,0.9337,0.9341,5.1

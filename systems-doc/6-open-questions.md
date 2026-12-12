@@ -14,7 +14,7 @@
 | 2 | [Which descriptions can the paraphrase prompt use as examples?](#2-examples-in-the-paraphrase-prompt) | Daniel Rice | |
 | 3 | [How do we divide the 150 descriptions between validation and test?](#3-validation-and-test-split-for-text) | Daniel Rice | |
 | 4 | [Which model becomes `cnn.keras`?](#4-final-cnn-model) | Phakphoom Wongchaiya | |
-| 5 | [Which resize method does training use?](#5-resize-method-in-training) | Phakphoom Wongchaiya | |
+| 5 | [Which resize method does training use?](#5-resize-method-in-training) | Phakphoom Wongchaiya | Pillow. Training calls `preprocess.load_image`, the same resize the app uses |
 | 6 | [What do we use to choose the latent size?](#6-choice-of-latent-size) | Mohiveer Kahlon | |
 | 7 | [How do we build validation pairs and tune fusion?](#7-fusion-tuning-steps) | Phakphoom Wongchaiya | |
 | 8 | [Which fusion setting is best, and what if `fusion.json` is missing?](#8-fusion-trade-off-and-missing-file) | Phakphoom Wongchaiya | Missing file: use the placeholders and print a warning. The best setting is still open |
