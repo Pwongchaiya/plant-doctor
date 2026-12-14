@@ -11,8 +11,8 @@
 | # | Question | Owner | Answer |
 |---|---|---|---|
 | 1 | [Who is the merge owner?](#1-merge-owner) | Everyone | Phakphoom Wongchaiya owns the shared files and sets the final fusion values. Anyone can merge pull requests |
-| 2 | [Which descriptions can the paraphrase prompt use as examples?](#2-examples-in-the-paraphrase-prompt) | Daniel Rice | |
-| 3 | [How do we divide the 150 descriptions between validation and test?](#3-validation-and-test-split-for-text) | Daniel Rice | |
+| 2 | [Which descriptions can the paraphrase prompt use as examples?](#2-examples-in-the-paraphrase-prompt) | Daniel Rice | No. The paraphrases were written only from extension-service symptom knowledge and the PlantWild prompts, never from the evaluation set. The human evaluation set was later dropped (question 3) |
+| 3 | [How do we divide the 150 descriptions between validation and test?](#3-validation-and-test-split-for-text) | Daniel Rice | The team-written set was dropped. Val and test are held out from the machine-written text instead: near-duplicate prompts are grouped, then a class-stratified group split gives 77 val and 77 test sentences (about 14% each). If `human_eval.csv` is ever added, it is split 7 val and 8 test per class |
 | 4 | [Which model becomes `cnn.keras`?](#4-final-cnn-model) | Phakphoom Wongchaiya | |
 | 5 | [Which resize method does training use?](#5-resize-method-in-training) | Phakphoom Wongchaiya | Pillow. Training calls `preprocess.load_image`, the same resize the app uses |
 | 6 | [What do we use to choose the latent size?](#6-choice-of-latent-size) | Mohiveer Kahlon | |
@@ -20,7 +20,7 @@
 | 8 | [Which fusion setting is best, and what if `fusion.json` is missing?](#8-fusion-trade-off-and-missing-file) | Phakphoom Wongchaiya | Missing file: use the placeholders and print a warning. The best setting is still open |
 | 9 | [Does a healthy but uncertain result get a warning image?](#9-healthy-but-uncertain) | Everyone | No. The pipeline skips it |
 | 10 | [What if the CycleGAN trains at 64 x 64?](#10-cyclegan-at-64-x-64) | Daniel Merced | |
-| 11 | [What is the `source` value for PlantWild prompts?](#11-source-value-for-plantwild-prompts) | Daniel Rice | |
+| 11 | [What is the `source` value for PlantWild prompts?](#11-source-value-for-plantwild-prompts) | Daniel Rice | `plantwild_gpt`. The other values are `paraphrase` (AI-written training text) and `human` (the team's evaluation set). `real` is not used |
 | 12 | [Which keys does `thresholds.json` need?](#12-keys-in-thresholdsjson) | Mohiveer Kahlon | |
 
 ## Details
@@ -35,13 +35,15 @@
 
 - **Question:** an AI prompt for paraphrases can include example descriptions. Can those examples come from the human-written evaluation set?
 - **Why it matters:** paraphrases go into `train`. If they copy evaluation descriptions, test content reaches the training data, and the test score may look too high.
+- **Answer:** no. The paraphrases were written only from extension-service symptom knowledge and the PlantWild prompts, never from the evaluation set. The evaluation set did not exist when they were written.
 - **Affects:** [NLP](3-nlp.md#files)
 
 ### 3. Validation and test split for text
 
 - **Question:** how many of the 150 human-written descriptions go to `val`, and how many to `test`?
-- **Already fixed:** validation and test use only these descriptions.
+- **Was fixed, now changed:** validation and test were to use only these descriptions.
 - **Why it matters:** there are only 15 for each class, so each split is small. Fusion tuning also uses the validation part.
+- **Answer:** The team-written set was dropped. Val and test are held out from the machine-written text instead: near-duplicate prompts are grouped, then a class-stratified group split gives 77 val and 77 test sentences (about 14% each). If `human_eval.csv` is ever added, it is split 7 val and 8 test per class. The team are not tomato experts, so their labels would be no better than AI-written ones. See [NLP evaluation split](3-nlp.md#evaluation-split).
 - **Affects:** [NLP](3-nlp.md#files), [Fusion](4-fusion.md#limits)
 
 ### 4. Final CNN model
@@ -91,6 +93,7 @@
 
 - **Question:** `source` can be `real` or `paraphrase`. What value do the GPT-generated PlantWild prompts get?
 - **Why it matters:** neither value describes them. The column should show which text is GPT-generated.
+- **Answer:** `plantwild_gpt`. The other values are `paraphrase` (AI-written training text) and `human` (the team's evaluation set). `real` is not used.
 - **Affects:** [NLP](3-nlp.md#files)
 
 ### 12. Keys in thresholds.json
