@@ -219,6 +219,6 @@ Tune again when the CNN or NLP weights change.
 - **Text can turn a diagnosis into an abstention.** With the placeholder settings, a photo probability of 0.75 passes alone. If the text gives that class 0, the fused value is 0.525 and fusion abstains.
 - **Confidence is not proof.** Both models can be wrong about the same class with high probabilities. Fusion cannot detect this.
 - **The weights are the same for every class.** Fusion does not know that one model may be better at some diseases than the other.
-- **Text validation data is small.** It comes from the human-written evaluation set, which also supplies the test split. The exact division is an [open decision](0-overview.md#open-decisions).
+- **Text validation data is small and machine-written.** The NLP `val` split is 77 held-out GPT prompts and AI paraphrases, not human text. Pairs built from it are likely cleaner than real use. See [NLP evaluation split](3-nlp.md#evaluation-split).
 - **The pairs are artificial.** The photo and the description show the same class, but they do not describe the same plant.
 - **Healthy can also be uncertain.** Fusion can abstain when the label is healthy. The pipeline then gives general tips and no warning image.

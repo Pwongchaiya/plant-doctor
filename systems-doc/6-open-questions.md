@@ -20,7 +20,7 @@
 | 8 | [Which fusion setting is best, and what if `fusion.json` is missing?](#8-fusion-trade-off-and-missing-file) | Phakphoom Wongchaiya | Missing file: use the placeholders and print a warning. The best setting is still open |
 | 9 | [Does a healthy but uncertain result get a warning image?](#9-healthy-but-uncertain) | Everyone | No. The pipeline skips it |
 | 10 | [What if the CycleGAN trains at 64 x 64?](#10-cyclegan-at-64-x-64) | Daniel Merced | |
-| 11 | [What is the `source` value for PlantWild prompts?](#11-source-value-for-plantwild-prompts) | Daniel Rice | `plantwild_gpt`. The other values are `paraphrase` (AI-written training text) and `human` (the team's evaluation set). `real` is not used |
+| 11 | [What is the `source` value for PlantWild prompts?](#11-source-value-for-plantwild-prompts) | Daniel Rice | `plantwild_gpt`. The other values are `paraphrase` (AI-written text) and `human` (reserved for a team-written evaluation set, which was not written). `real` is not used |
 | 12 | [Which keys does `thresholds.json` need?](#12-keys-in-thresholdsjson) | Mohiveer Kahlon | |
 
 ## Details
@@ -93,7 +93,7 @@
 
 - **Question:** `source` can be `real` or `paraphrase`. What value do the GPT-generated PlantWild prompts get?
 - **Why it matters:** neither value describes them. The column should show which text is GPT-generated.
-- **Answer:** `plantwild_gpt`. The other values are `paraphrase` (AI-written training text) and `human` (the team's evaluation set). `real` is not used.
+- **Answer:** `plantwild_gpt`. The other values are `paraphrase` (AI-written text) and `human` (reserved for a team-written evaluation set, which was not written). `real` is not used.
 - **Affects:** [NLP](3-nlp.md#files)
 
 ### 12. Keys in thresholds.json
