@@ -87,19 +87,21 @@ When you finish a part, change its status here and at the top of its page.
 | Fusion | The step that combines the CNN and NLP vectors into one result, or abstains | [Fusion](4-fusion.md) |
 | `G`, `F` | The two generators for one disease. `G` heals the leaf, and `F` shows the disease | [CycleGAN](5-cyclegan.md) |
 | Generator | A model that takes an image and returns a changed image | [CycleGAN](5-cyclegan.md) |
-| GloVe | Word vectors already trained on a large amount of text. An experiment compares them with vectors trained from scratch | [NLP](3-nlp.md) |
+| GloVe | Word vectors already trained on a large amount of text. The sweep compared them with vectors trained from scratch. The final model does not use them | [NLP](3-nlp.md) |
 | Grad-CAM | A method that makes a heatmap of where the CNN looked | [CNN](2-cnn.md) |
+| Grouped split | A split that keeps each group of near duplicates on one side, so no near copy of a test sentence is in `train` | [NLP](3-nlp.md#evaluation-split) |
 | Healed image | The output of `heal`: an AI-generated illustration of the leaf without the disease | [CycleGAN](5-cyclegan.md) |
-| Human-written evaluation set | The 150 descriptions that the team writes, 15 for each class. They are used for validation and test, never for training | [NLP](3-nlp.md#files) |
+| Human-written evaluation set | The planned 150 team-written descriptions for validation and test. Dropped, because the team are not tomato experts. If `human_eval.csv` is added, `build_text_data.py` still uses it | [NLP](3-nlp.md#evaluation-split) |
 | Instance normalization | A layer that rescales the values of each image separately. The diagrams call it InstanceNorm | [CycleGAN](5-cyclegan.md) |
 | Label | The top class of the fused vector, as a full class name. In the split CSV files, `label` is the class index instead | [Fusion](4-fusion.md) |
 | Latent vector | The small list of numbers between the encoder and the decoder. The default length is 128 | [Autoencoder](1-autoencoder.md) |
 | LSTM | Long short-term memory. A layer that reads tokens in order | [NLP](3-nlp.md) |
 | Mock | A fake model that returns values with the correct shape and type. Use mocks before the real models are ready | [Fusion](4-fusion.md#test-it) |
 | Mode collapse | A training failure in which a generator gives similar output for every photo | [CycleGAN](5-cyclegan.md#limits) |
+| Near duplicate | Two sentences of the same class whose TF-IDF cosine similarity is 0.75 or more. Many PlantWild prompts are near duplicates | [NLP](3-nlp.md#evaluation-split) |
 | Normal leaf | A tomato leaf photo from any of the 10 classes, healthy or diseased. The opposite of an anomaly | [Autoencoder](1-autoencoder.md) |
 | Padding, mask | Padding fills a short text up to 40 tokens. The mask tells the LSTM to ignore it | [NLP](3-nlp.md) |
-| Paraphrase | A reworded description, written by hand or by AI. It is used for training only | [NLP](3-nlp.md#files) |
+| Paraphrase | A gardener-style description written by AI. Most go to training. A held-out part is used for validation and test | [NLP](3-nlp.md#files) |
 | Percentile | The 99th percentile is the value that 99% of the validation errors do not exceed | [Autoencoder](1-autoencoder.md#set-the-threshold) |
 | Placeholder | A value that is not tuned yet, such as the four fusion settings | [Fusion](4-fusion.md) |
 | PlantDoc | A public set of field photos, used to test the CNN | [CNN](2-cnn.md#limits) |
