@@ -1,0 +1,78 @@
+text,label,source
+"Small, dark spots with yellow halos on tomato leaves and stems.",0,plantwild_gpt
+Small dark spots with yellow halos on the leaves.,0,plantwild_gpt
+"Small, dark, water-soaked lesions with yellow halos on the leaves.",0,plantwild_gpt
+"Dark, sunken lesions with yellow halos on infected leaves.",0,plantwild_gpt
+"Dark, circular lesions with a yellow halo on the leaves.",0,plantwild_gpt
+"Small, dark spots on the leaves, stems, and fruit.",0,plantwild_gpt
+"Circular, dark brown spots on the leaves with concentric rings.",1,plantwild_gpt
+"Small, circular, dark lesions with concentric rings on the plant's leaves.",1,plantwild_gpt
+Dark brown/black lesions with concentric rings on the leaves.,1,plantwild_gpt
+"Dark, concentric lesions with yellow halos on leaves and fruit.",1,plantwild_gpt
+"Dark, concentric lesions with a yellow halo on the leaves and stems.",1,plantwild_gpt
+"Dark, concentric lesions on the leaves, stems, and fruits.",1,plantwild_gpt
+"Dark, concentric lesions on the leaves, stems, and fruit.",1,plantwild_gpt
+"Dark, water-soaked lesions on leaves, stems, and fruits.",2,plantwild_gpt
+"Dark, water-soaked lesions that rapidly spread, causing plant wilting and decay.",2,plantwild_gpt
+"Dark, water-soaked lesions on the leaves, stems, and fruits of the plant.",2,plantwild_gpt
+"Dark, water-soaked lesions on leaves and stems, often accompanied by a white, fuzzy growth.",2,plantwild_gpt
+"Dark, water-soaked lesions with a fuzzy white or grayish mold on leaves and fruit.",2,plantwild_gpt
+"Dark, water-soaked lesions on leaves and stems, with white, fluffy mold under moist conditions.",2,plantwild_gpt
+"Dark, water-soaked lesions that can rapidly spread across the foliage.",2,plantwild_gpt
+"Fuzzy, velvety gray or brown patches on the leaves.",3,plantwild_gpt
+"Fuzzy, dark green or brownish patches that spread across the leaves.",3,plantwild_gpt
+Distinctive yellow patches on the upper surface of infected leaves.,3,plantwild_gpt
+"Dense, grayish-brown patches on the underside of the leaves.",3,plantwild_gpt
+"Fuzzy, grayish-white patches on the leaves, often accompanied by yellowing.",3,plantwild_gpt
+Characteristic mosaic patterns and yellowing of leaves in tomato plants.,8,plantwild_gpt
+"Curling, mosaic-like patterns on tomato leaves, stunting plant growth.",8,plantwild_gpt
+"Mottling and yellowing of leaves, along with distorted fruits on infected plants.",8,plantwild_gpt
+"Mottled and yellowish green patterns, making leaves appear distorted and curled.",8,plantwild_gpt
+A distinct mosaic pattern of light and dark green on tomato foliage.,8,plantwild_gpt
+"Small, circular dark spots with yellow halos on the leaves.",4,plantwild_gpt
+"Small, dark brown spots with yellow halos on the leaves.",4,plantwild_gpt
+"Small, dark brown spots with yellow halos on tomato leaves.",4,plantwild_gpt
+"Small, dark brown spots with yellow halos on tomato plant leaves.",4,plantwild_gpt
+"Small, circular, dark brown spots with yellow halos on the leaves.",4,plantwild_gpt
+"Small, dark brown spots with yellow halos on the tomato leaves.",4,plantwild_gpt
+"Small, circular dark brown spots with yellow halos on the leaves.",4,plantwild_gpt
+"Small, circular, dark brown spots with yellow halos on leaves.",4,plantwild_gpt
+"Small, dark brown spots with light yellow halos on the leaves.",4,plantwild_gpt
+"Yellowing, curling, and stunted growth of tomato leaves.",7,plantwild_gpt
+"Yellowing, curling, and upward rolling of tomato leaves with reduced fruit production.",7,plantwild_gpt
+"Curling, yellowing, and stunted growth of tomato leaves.",7,plantwild_gpt
+Curling and yellowing of tomato leaves with stunted growth.,7,plantwild_gpt
+"Yellowing, curling, and stunted growth of tomato plant leaves.",7,plantwild_gpt
+"small brown spots less than an eighth inch, raised scabby spots on the green fruit too",0,paraphrase
+"spots look wet and greasy at first then go black, worse on the leaves that get splashed",0,paraphrase
+"spots are small and dark with a yellow edge, they merge into bigger dead patches",0,paraphrase
+"spots w/ rings on the lower leafs, yellowing, its slowly creeping up the plant",1,paraphrase
+concentric brown circles on the old leaves and the leaves are dropping off,1,paraphrase
+"bottom of the plant looks burned with brown ring spots, top still green",1,paraphrase
+"my plants went from fine to dead looking in like four days, black stems and blotches",2,paraphrase
+"humid greenhouse, leaves have pale green yellow spots and velvet looking mold underneath",3,paraphrase
+"light yellow areas on older leaves, underneath a dusty olive mold growth",3,paraphrase
+"velvety olive patches under the leaves, yellow spots on top, leaves wither",3,paraphrase
+"pale spots on the upper leaf and grayish purple fuzz below, starting low on the plant",3,paraphrase
+"brown spots with light brown centers and faint rings, some spots cracking open",6,paraphrase
+spots look like little targets with tan centers and the centers split,6,paraphrase
+"new leaves are small, cupped upward and yellow at the edges",7,paraphrase
+"leaf edges are yellow and rolled upward, flowers dropping and no fruit setting",7,paraphrase
+"leaves rolling inward and up, yellowish, plant upright and short",7,paraphrase
+the leaves have a blotchy yellow green pattern and are puckered,8,paraphrase
+the leaflets are narrow and stringy with a mottled color,8,paraphrase
+"uneven green coloring like a checkerboard on leaves, fruit has brown streaks inside",8,paraphrase
+"leaves are healthy looking and uniformly green, no bugs that I can see",9,paraphrase
+leaves going pale and stippled during this heat wave,5,paraphrase
+"tiny white freckles on every leaf, some leaves turning brown and crisp",5,paraphrase
+the lower leaves are yellowish with many tiny light dots and feel papery,5,paraphrase
+"tiny yellow pinpoints on the tomato foliage, it is getting worse in the heat",5,paraphrase
+leaves have a sandy speckled texture and some are falling off dry,5,paraphrase
+"tomato leaves full of round brown lesions, centers thin and cracked",6,paraphrase
+"many round spots with lighter centers on the leaves, plant thinning out",6,paraphrase
+"the leaves have papery tan centered spots ringed with brown, very humid greenhouse",6,paraphrase
+"no yellowing, no curling, no spots, just green leaves",9,paraphrase
+the leaf is a normal green color and is not wilting,9,paraphrase
+"no symptoms, the plant looks the same as last week, nice and green",9,paraphrase
+"I see no damage on the leaves, they are fresh and green",9,paraphrase
+"leaves are green and healthy, just checking before I fertilize",9,paraphrase
