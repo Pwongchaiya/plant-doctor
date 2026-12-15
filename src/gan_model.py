@@ -5,16 +5,18 @@ Owner: Daniel Merced
 
 import numpy as np
 import tensorflow as tf
-from PIL import Image
+from PIL import Image, ImageFilter
 import keras
 from keras import layers
 from config import DATA_DIR, GAN_DISEASES, GAN_SIZE, MODEL_DIR, OUTPUT_DIR, SEED
 from preprocess import from_gan_range, load_image, to_gan_range
 
 CROP_FROM = 142
+HEAL_MEDIAN_SIZE = 3
 DEFAULTS = {
     "filters": 64,
     "residual_blocks": 6,
+    "upsample": "transpose",
     "learning_rate": 2e-4,
     "beta_1": 0.5,
     "lambda_cycle": 10.0,
@@ -77,8 +79,10 @@ def residual_block(features, filter_count):
     return layers.Add()([shortcut, features])
 
 
-def build_generator(filters=64, residual_blocks=6, name="generator"):
-    """Input: base filter count, number of residual blocks. Output: Keras model, (None, 128, 128, 3) in [-1, 1] -> same shape in [-1, 1]."""
+def build_generator(filters=64, residual_blocks=6, upsample="transpose", name="generator"):
+    """Input: base filter count, number of residual blocks, and "transpose" or "resize" upsampling. Output: Keras model, (None, 128, 128, 3) in [-1, 1] -> same shape in [-1, 1].
+
+    "transpose" uses Conv2DTranspose, as in the systems doc. "resize" doubles the size with bilinear resizing and then applies a Conv2D, which avoids the grainy checkerboard texture that transposed convolutions can leave."""
 
     image_input = layers.Input(shape=(GAN_SIZE, GAN_SIZE, 3))
     features = ReflectionPadding2D(3)(image_input)
@@ -93,7 +97,14 @@ def build_generator(filters=64, residual_blocks=6, name="generator"):
         features = residual_block(features, filters * 4)
 
     for multiplier in [2, 1]:
-        features = layers.Conv2DTranspose(filters * multiplier, 3, strides=2, padding="same", use_bias=False)(features)
+        if upsample == "resize":
+            features = layers.UpSampling2D(2, interpolation="bilinear")(features)
+            features = ReflectionPadding2D(1)(features)
+            features = layers.Conv2D(filters * multiplier, 3, use_bias=False)(features)
+        elif upsample == "transpose":
+            features = layers.Conv2DTranspose(filters * multiplier, 3, strides=2, padding="same", use_bias=False)(features)
+        else:
+            raise ValueError(f'upsample must be "transpose" or "resize", not {upsample!r}')
         features = layers.ReLU()(instance_norm()(features))
 
     features = ReflectionPadding2D(3)(features)
@@ -117,14 +128,22 @@ def build_discriminator(filters=64, name="discriminator"):
 class CycleGAN(keras.Model):
     """Trains G (diseased -> healthy) and F (healthy -> diseased) with two discriminators. Fit it on a dataset of (diseased, healthy) batches."""
 
-    def __init__(self, filters=64, residual_blocks=6, lambda_cycle=10.0, lambda_identity=0.5, **kwargs):
+    LOG_NAMES = ["G_loss", "F_loss", "cycle_loss", "D_healthy_loss", "D_diseased_loss", "D_healthy_acc", "D_diseased_acc"]
+
+    def __init__(self, filters=64, residual_blocks=6, lambda_cycle=10.0, lambda_identity=0.5, upsample="transpose", **kwargs):
         super().__init__(**kwargs)
-        self.G = build_generator(filters, residual_blocks, name="G")
-        self.F = build_generator(filters, residual_blocks, name="F")
+        self.G = build_generator(filters, residual_blocks, upsample, name="G")
+        self.F = build_generator(filters, residual_blocks, upsample, name="F")
         self.D_healthy = build_discriminator(filters, name="D_healthy")
         self.D_diseased = build_discriminator(filters, name="D_diseased")
         self.lambda_cycle = lambda_cycle
         self.lambda_identity = lambda_identity
+        self.trackers = {log_name: keras.metrics.Mean(name=log_name) for log_name in self.LOG_NAMES}
+
+    @property
+    def metrics(self):
+        """Keras resets these at the start of every epoch, so each logged value is the mean over the epoch so far."""
+        return list(self.trackers.values())
 
     def compile(self, learning_rate=2e-4, beta_1=0.5):
         super().compile()
@@ -184,7 +203,7 @@ class CycleGAN(keras.Model):
             self.optimizers[name].apply_gradients(zip(gradients, network.trainable_variables))
         del tape
 
-        return {
+        step_values = {
             "G_loss": G_loss,
             "F_loss": F_loss,
             "cycle_loss": cycle_loss,
@@ -193,6 +212,9 @@ class CycleGAN(keras.Model):
             "D_healthy_acc": self._accuracy(real_healthy_scores, fake_healthy_scores),
             "D_diseased_acc": self._accuracy(real_diseased_scores, fake_diseased_scores),
         }
+        for log_name, value in step_values.items():
+            self.trackers[log_name].update_state(value)
+        return {log_name: tracker.result() for log_name, tracker in self.trackers.items()}
 
     def save_generators(self, disease):
         """Input: full class name. Output: none. Writes G.keras and F.keras to models/gan/<disease_slug>/."""
@@ -305,10 +327,19 @@ def _translate(image, disease, direction):
     return np.round(from_gan_range(translated) * 255).astype("uint8")
 
 
-def heal(image, disease="Tomato___Early_blight"):
-    """Input: uint8 RGB array (H, W, 3) or image path, and a full disease class name. Output: (128, 128, 3) uint8 image of the leaf without the disease."""
+def smooth(image):
+    """Input: (128, 128, 3) uint8 image. Output: the same image after a HEAL_MEDIAN_SIZE x HEAL_MEDIAN_SIZE median filter, which removes the fine grain that G adds."""
 
-    return _translate(image, disease, "G")
+    return np.asarray(Image.fromarray(image).filter(ImageFilter.MedianFilter(HEAL_MEDIAN_SIZE)))
+
+
+def heal(image, disease="Tomato___Early_blight", smoothed=True):
+    """Input: uint8 RGB array (H, W, 3) or image path, a full disease class name, and whether to smooth. Output: (128, 128, 3) uint8 image of the leaf without the disease.
+
+    G adds a fine grain that hides traces of the lesions, so the app gets a median-filtered image. Pass smoothed=False for the raw generator output."""
+
+    healed = _translate(image, disease, "G")
+    return smooth(healed) if smoothed else healed
 
 
 def show_disease(image, disease="Tomato___Early_blight"):
@@ -320,6 +351,7 @@ def show_disease(image, disease="Tomato___Early_blight"):
 if __name__ == "__main__":
     generator = build_generator()
     assert generator.input_shape == generator.output_shape == (None, GAN_SIZE, GAN_SIZE, 3)
+    assert build_generator(upsample="resize").output_shape == (None, GAN_SIZE, GAN_SIZE, 3)
     assert build_discriminator().output_shape == (None, 16, 16, 1)
     assert disease_slug("Tomato___Spider_mites Two-spotted_spider_mite") == "spider_mites two-spotted_spider_mite"
     random_batch = tf.random.uniform((1, GAN_SIZE, GAN_SIZE, 3), -1, 1)
