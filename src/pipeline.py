@@ -26,8 +26,12 @@ IMAGE_KEYS = ("reconstruction", "healed", "warning")
 
 
 def make_images(image, label):
-    """Take a photo and a confident label. Return a dict with the healed and warning images."""
-    diseases = gan_model.available_diseases()
+    """Take a photo and a confident label. Return a dict with the healed and warning images.
+
+    The dict is empty while gan_model is still a stub. Call available_diseases
+    directly once the CycleGAN branch is merged.
+    """
+    diseases = getattr(gan_model, "available_diseases", list)()
     if label in diseases:
         healed = gan_model.heal(image, label)
         return {"healed": healed, "warning": gan_model.show_disease(healed, label)}
