@@ -24,5 +24,6 @@ Log every prompt: tool, purpose, prompt summary, what was kept, what was changed
 | Claude Code | NLP docs | Update `3-nlp.md`, answer open questions 2, 3 and 11, add NLP results to `REPORT.md` | Doc changes | Numbers copied from `outputs/nlp/sweep.csv` and `report.txt`; test labelled as machine-written, not human |
 
 ## Daniel Merced (CycleGAN)
+| Claude Code | Result review and fixes | Review the run; fix epoch logging; measure artifacts; add a median filter to `heal` | Logging fix, filter, artifact findings | Checked noise levels and CNN labels on the saved grids |
 
 ## Mohiveer Kahlon (Autoencoder)
