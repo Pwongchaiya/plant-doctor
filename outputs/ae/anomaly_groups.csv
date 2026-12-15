@@ -1,0 +1,9 @@
+group,count,mean_error,rejected
+blownout,29,0.011394,62.1
+blur,29,0.000624,0.0
+covered,29,0.002356,0.0
+crushed,29,0.002164,0.0
+dark,29,0.001047,0.0
+nonleaf,300,0.01515,77.7
+shake,29,0.001055,0.0
+tooclose,29,0.003774,0.0
