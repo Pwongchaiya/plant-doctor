@@ -104,6 +104,52 @@ We picked MobileNetV2 because users take photos in gardens. The garden gain is a
 
 ### NLP
 
+**Overview.** The NLP model gives the probability of each of the 10 tomato classes for one typed description of symptoms. It is a bidirectional LSTM with the vectorizer inside the saved model (`models/nlp/nlp.keras`). We ran a 12-run sweep and one test evaluation. `notebooks/02_nlp.ipynb` has the full record.
+
+**Data**
+
+| Set | PlantWild GPT prompts | AI-written paraphrases | Total | Used for |
+|---|---|---|---|---|
+| Train | 217 | 169 | 386 | Training |
+| Val | 43 | 34 | 77 | Model choice |
+| Test | 44 | 33 | 77 | Test score |
+
+- PlantWild v1 has GPT-3.5 prompts for 7 of our classes. We remove disease and pathogen names so the model learns symptoms. It has no spider mites or target spot, and its healthy prompts describe disease, so those three classes have paraphrases only.
+- **All text is machine-written.** We planned a team-written test set, but none of us are tomato experts, so our labels would be no better than AI-written ones. Collecting expert-labelled forum posts was blocked: the site rate-limited us, and most expert answers named two or three possible diseases.
+- **The split is grouped.** GPT wrote PlantWild's prompts from one template, and some differ by one word. We group sentences with TF-IDF cosine similarity of 0.75 or more and split by group, so no near copy of a test sentence is in training.
+
+**Experiments**
+
+| Setting | Values | Result (best val macro-F1) |
+|---|---|---|
+| Embeddings | Trained from scratch, frozen GloVe 6B.100d | Scratch 0.842, GloVe 0.828. GloVe did not help |
+| Direction | One, two | Two directions won, by a small margin |
+| LSTM units | 32, 64, 128 | 128 won. No steady trend |
+
+- Val macro-F1 ranged from 0.737 to 0.842 across the 12 runs (`outputs/nlp/sweep.csv`). Each run trained in 3 to 7 seconds on CPU.
+- One val sentence is worth 1.3 points, so the top runs are close.
+
+**Final model.** Bidirectional LSTM, 128 units, embeddings trained from scratch, dropout 0.4, Dense 64, Dense 10 softmax. 751,594 parameters.
+
+**Test results** (77 held-out machine-written sentences)
+
+| Part | Sentences | Accuracy |
+|---|---|---|
+| All | 77 | 0.792 (macro-F1 0.794) |
+| Paraphrases (gardener style) | 33 | 0.758 |
+| PlantWild prompts | 44 | 0.818 |
+
+- Leaf mold, spider mites, yellow leaf curl virus and healthy were all recalled correctly. Early blight 0.90, Septoria 0.89.
+- Late blight is confused with bacterial spot (5 of 8), because both are described as dark, water-soaked lesions. Target spot is confused with Septoria (2 of 5).
+- **This is not a score on real users.** Test text is the same kind as the training text, so the score is an upper bound. The paraphrase part, written in a gardener's voice, is the closer proxy.
+
+**Output and downstream dependencies**
+
+- Output: a `(10,)` float32 vector that sums to 1, in `config.CLASSES` order. Empty text returns 0.1 for every class without loading the model.
+- `fusion.fuse` combines it with the CNN vector when text is given (`src/fusion.py:28`). The fusion weights are placeholders and must be retuned on val data now that a real NLP model exists.
+
+**Limitations.** No human-written test text. Small test set (5 to 10 sentences per class). Labels are not expert-verified. Three classes have no PlantWild text. Misspelled or unseen words become one "unknown" token. The model never abstains.
+
 ### CycleGAN
 
 ### Autoencoder

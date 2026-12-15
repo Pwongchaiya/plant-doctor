@@ -1,0 +1,5 @@
+{
+  "threshold": 0.0090422,
+  "percentile": 99,
+  "val_mse_mean": 0.00318691
+}

@@ -1,0 +1,24 @@
+NLP test results: 77 held-out machine-written sentences (grouped split)
+NOT human-written: this measures text like the training text, not real gardeners' wording.
+Model: {'units': 128, 'bidirectional': True, 'embedding': 'scratch'}
+Accuracy 0.792, macro-F1 0.794
+By source:
+  paraphrase: accuracy 0.758 on 33 sentences
+  plantwild_gpt: accuracy 0.818 on 44 sentences
+
+                               precision    recall  f1-score   support
+
+               Bacterial_spot      0.417     0.556     0.476         9
+                 Early_blight      0.900     0.900     0.900        10
+                  Late_blight      1.000     0.375     0.545         8
+                    Leaf_Mold      1.000     1.000     1.000         9
+           Septoria_leaf_spot      0.615     0.889     0.727         9
+                 Spider_mites      0.833     1.000     0.909         5
+                  Target_Spot      1.000     0.600     0.750         5
+Tomato_Yellow_Leaf_Curl_Virus      0.889     1.000     0.941         8
+          Tomato_mosaic_virus      1.000     0.625     0.769         8
+                      healthy      0.857     1.000     0.923         6
+
+                     accuracy                          0.792        77
+                    macro avg      0.851     0.794     0.794        77
+                 weighted avg      0.840     0.792     0.788        77
