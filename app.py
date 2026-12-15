@@ -28,6 +28,7 @@ def describe(result):
 
     if result["abstain"]:
         title = "Uncertain: try a clearer photo or add more detail"
+        opinions += "\n\nFor a reliable diagnosis, contact your local extension office."
     else:
         title = f"{display_name(result['label'])} ({result['confidence']:.0%} confidence)"
 
