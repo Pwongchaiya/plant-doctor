@@ -24,7 +24,7 @@ THRESHOLD_PATH = AE_DIR / "thresholds.json"
 ENCODER_FILTERS = [32, 64, 128, 256]  # one entry per encoder block, in order
 
 _loaded_model = None
-_loaded_threshold = None
+_loaded_thresholds = None
 
 
 def build_autoencoder(latent_dim=128, blocks=4, batch_norm=True, noise_std=0.0):
@@ -101,15 +101,26 @@ def photo_errors(original_batch, rebuilt_batch):
     return squared_error.mean(axis=(1, 2, 3))
 
 
-def load_threshold():
-    """Input: none. Output: the float error limit from models/ae/thresholds.json, loaded once per process."""
+def load_thresholds():
+    """Input: none. Output: (low, high) float error limits from models/ae/thresholds.json, loaded once per process.
 
-    global _loaded_threshold
+    The gate rejects a photo whose error is above `high`, which is the obvious
+    case, and also one whose error is below `low`. A blurred or very dark photo
+    holds almost no detail, so the model rebuilds it more accurately than a real
+    leaf: its error lands below the leaves rather than above them, and a one-sided
+    rule cannot see it. See Experiment 7 in notebooks/04_ae.ipynb.
 
-    if _loaded_threshold is None:
-        _loaded_threshold = float(json.loads(THRESHOLD_PATH.read_text(encoding="utf-8"))["threshold"])
+    A file with no `threshold_low` gives a low bound of 0, which is the old
+    one-sided behaviour.
+    """
 
-    return _loaded_threshold
+    global _loaded_thresholds
+
+    if _loaded_thresholds is None:
+        saved = json.loads(THRESHOLD_PATH.read_text(encoding="utf-8"))
+        _loaded_thresholds = (float(saved.get("threshold_low", 0.0)), float(saved["threshold"]))
+
+    return _loaded_thresholds
 
 
 def load_autoencoder():
@@ -132,15 +143,17 @@ def _rebuild(image):
 
 
 def check_leaf(image):
-    """Input: uint8 RGB array (H, W, 3) or image path. Output: (usable, error) - whether the error is at or below the threshold, and the error itself.
+    """Input: uint8 RGB array (H, W, 3) or image path. Output: (usable, error) - whether the error is inside the accepted band, and the error itself.
 
-    A photo the model rebuilds badly is not a usable tomato leaf photo, so the
-    pipeline stops. This never raises on a rejection; it returns False.
+    A photo the model rebuilds badly is not a tomato leaf. A photo it rebuilds
+    far too well holds too little detail to diagnose. Both are refused. This
+    never raises on a rejection; it returns False.
     """
 
+    low, high = load_thresholds()
     scaled_photo, rebuilt_photo = _rebuild(image)
     error = float(photo_errors(scaled_photo[None], rebuilt_photo[None])[0])
-    return bool(error <= load_threshold()), error
+    return bool(low <= error <= high), error
 
 
 def reconstruct(image):
