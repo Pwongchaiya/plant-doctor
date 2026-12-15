@@ -327,7 +327,7 @@ try { const saved = localStorage.getItem("theme"); if (saved) document.documentE
 <div class="wrap">
   <header>
     <h1>Plant Doctor<span class="sr">:</span> <span>Tomato leaf diagnosis<i>, step by step</i></span></h1>
-    <nav class="tabs" aria-label="Pages"><a href="#agree/1" data-page="" aria-current="page">Walkthrough</a><a href="#contracts" data-page="contracts">Contracts</a><a href="#silent" data-page="silent">Silent failures</a><a href="#evaluation" data-page="evaluation">Evaluation</a><a href="#open" data-page="open">Open decisions</a></nav>
+    <nav class="tabs" aria-label="Pages"><a href="#agree/1" data-page="" aria-current="page">Walkthrough</a><a href="#contracts" data-page="contracts">Contracts</a><a href="#silent" data-page="silent">Silent failures</a><a href="#evaluation" data-page="evaluation">Evaluation</a><a href="#open" data-page="open">Decisions</a></nav>
     <div class="tools">
       <a href="product-story.html">Product story</a>
       <button type="button" id="theme"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 2a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
@@ -374,7 +374,7 @@ try { const saved = localStorage.getItem("theme"); if (saved) document.documentE
       <section class="card" data-view="contracts" aria-labelledby="h-contracts" hidden><h2 id="h-contracts" tabindex="-1">Contracts</h2><div data-sec="contracts"></div></section>
       <section class="card" data-view="silent" aria-labelledby="h-silent" hidden><h2 id="h-silent" tabindex="-1">Silent failures</h2><div data-sec="silent"></div></section>
       <section class="card" data-view="evaluation" aria-labelledby="h-evaluation" hidden><h2 id="h-evaluation" tabindex="-1">Evaluation</h2><div data-sec="evaluation"></div></section>
-      <section class="card" data-view="open" aria-labelledby="h-open" hidden><h2 id="h-open" tabindex="-1">Open decisions</h2><div data-sec="open"></div></section>
+      <section class="card" data-view="open" aria-labelledby="h-open" hidden><h2 id="h-open" tabindex="-1">Decisions</h2><div data-sec="open"></div></section>
     </div>
   </main>
   <footer>
@@ -409,9 +409,9 @@ const CLASSES = [
 const HEALTHY = "Tomato___healthy";
 const GAN_DISEASES = ["Tomato___Early_blight"];
 
-// Placeholders until they are set on validation data.
-const W_CNN = 0.7, W_NLP = 0.3, MIN_CONF = 0.55, DISAGREE_GAP = 0.5;
-const AE_THRESHOLD = 0.01;
+// Tuned on validation data: models/fusion.json and models/ae/thresholds.json.
+const W_CNN = 0.6, W_NLP = 0.4, MIN_CONF = 0.45, DISAGREE_GAP = 0.9;
+const AE_LOW = 0.00078356, AE_THRESHOLD = 0.0090422;
 
 // pImg and pTxt are example model outputs. A case has none when the model does not run on it.
 const CASES = [
@@ -445,8 +445,8 @@ const CASES = [
     photo: "Tomato leaf with brown spots",
     text: "Many tiny gray spots with dark edges",
     reconError: 0.0048,
-    pImg: [0.02, 0.82, 0.04, 0.01, 0.05, 0.01, 0.03, 0.01, 0.00, 0.01],
-    pTxt: [0.05, 0.04, 0.02, 0.03, 0.78, 0.02, 0.03, 0.01, 0.01, 0.01],
+    pImg: [0.01, 0.93, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.00, 0.00],
+    pTxt: [0.01, 0.01, 0.01, 0.01, 0.92, 0.01, 0.01, 0.01, 0.01, 0.00],
   },
   {
     id: "healthy",
@@ -475,7 +475,7 @@ function fuse(pImg, pTxt, textGiven) {
 
 // Follows the order of calls in pipeline.run. Returns the visited steps and the values they produce.
 function runCase(c) {
-  const r = { steps: ["ae"], usable: c.reconError <= AE_THRESHOLD };
+  const r = { steps: ["ae"], usable: c.reconError >= AE_LOW && c.reconError <= AE_THRESHOLD };
   r.keys = ["usable_leaf", "recon_error", "reconstruction"];
   if (!r.usable) {
     r.steps.push("result");
@@ -507,11 +507,11 @@ function selfCheck() {
   const assert = (ok, message) => { if (!ok) throw new Error("Self-check failed: " + message); };
   // Expected values are worked out by hand, not by the code above.
   const expected = {
-    agree:    { steps: "ae cnn nlp fusion heal warn tips result", confidence: 0.798, abstain: false, conflict: false },
+    agree:    { steps: "ae cnn nlp fusion heal warn tips result", confidence: 0.784, abstain: false, conflict: false },
     notLeaf:  { steps: "ae result" },
     noText:   { steps: "ae cnn nlp fusion heal warn tips result", confidence: 0.84, abstain: false, conflict: false },
-    disagree: { steps: "ae cnn nlp fusion tips result", confidence: 0.586, abstain: true, conflict: true },
-    healthy:  { steps: "ae cnn nlp fusion warn tips result", confidence: 0.87, abstain: false, conflict: false },
+    disagree: { steps: "ae cnn nlp fusion tips result", confidence: 0.562, abstain: true, conflict: true },
+    healthy:  { steps: "ae cnn nlp fusion warn tips result", confidence: 0.86, abstain: false, conflict: false },
   };
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   const sum = p => p.reduce((a, b) => a + b, 0);
@@ -530,10 +530,11 @@ function selfCheck() {
     assert(r.fusion.conflict === want.conflict, c.id + " conflict");
   }
   // No case abstains on low confidence alone, so check that rule here.
-  const weak = fuse([0.5, 0.5, 0, 0, 0, 0, 0, 0, 0, 0], CLASSES.map(() => 0.1), false);
+  const weak = fuse([0.4, 0.4, 0.2, 0, 0, 0, 0, 0, 0, 0], CLASSES.map(() => 0.1), false);
   assert(weak.abstain && !weak.conflict, "low confidence abstains");
-  const unsure = runCase({ text: "", reconError: 0, pImg: [.1, .1, .1, .1, .1, 0, 0, 0, 0, .5] });
+  const unsure = runCase({ text: "", reconError: 0.004, pImg: [.12, .12, .12, .12, .12, 0, 0, 0, 0, .4] });
   assert(unsure.steps.join(" ") === "ae cnn nlp fusion tips result", "healthy but uncertain gets no images");
+  assert(!runCase({ text: "", reconError: 0.0005 }).usable, "an error below the low limit is rejected");
   console.log("Self-check passed: " + CASES.length + " cases");
 }
 </script>
@@ -541,57 +542,57 @@ function selfCheck() {
 <!-- Text for the layers, from copy/1-technical.md, corrected to match src/. Blocks: p paragraph, h subhead, ul and ol lists, t table (first row is the header). -->
 <script>
 const COPY = {
-  layers: [["1","Decision","What the step decides."],["2","Data","The inputs, the changes and the outputs, as shapes and types."],["3","Inside","The operations in order, with the shape after each one."],["4","Failure","What goes wrong. Error: code raises an exception. Silent: a wrong or meaningless result, with no error. Handled: the design expects it."],["5","Why and limits","The reasons for the design, the known weaknesses and the open decisions."]],
+  layers: [["1","Decision","What the step decides."],["2","Data","The inputs, the changes and the outputs, as shapes and types."],["3","Inside","The operations in order, with the shape after each one."],["4","Failure","What goes wrong. Error: code raises an exception. Silent: a wrong or meaningless result, with no error. Handled: the design expects it."],["5","Why and limits","The reasons for the design, the known weaknesses and the decisions."]],
   docs: {
     ae: { title: "Step: Autoencoder",
       l2: [
         ["p","The caller must not scale the photo. `load_image` does the resizing and scaling."],
-        ["t",[["Payload","Shape","Type","Range"],["Input photo, as an array","`(H, W, 3)`, any height and width","uint8","0-255, RGB"],["Input photo, as a path","-","`str` or path object","An image file that Pillow can open"],["After `load_image` (converts to RGB, resizes, scales)","`(128, 128, 3)`","float32","0 to 1"],["Model input, after adding the batch dimension","`(1, 128, 128, 3)`","float32","0 to 1"],["Model output","`(1, 128, 128, 3)`","float32","0 to 1"],["Usable flag (`check_leaf`, first value)","-","bool","True when the reconstruction error is at or below the threshold"],["Reconstruction error (`check_leaf`, second value)","-","float","0 or more"],["Reconstruction (`reconstruct`, after removing the batch dimension and scaling values to 0-255)","`(128, 128, 3)`","uint8","0-255, RGB"]]],
+        ["t",[["Payload","Shape","Type","Range"],["Input photo, as an array","`(H, W, 3)`, any height and width","uint8","0-255, RGB"],["Input photo, as a path","-","`str` or path object","An image file that Pillow can open"],["After `load_image` (converts to RGB, resizes, scales)","`(128, 128, 3)`","float32","0 to 1"],["Model input, after adding the batch dimension","`(1, 128, 128, 3)`","float32","0 to 1"],["Model output","`(1, 128, 128, 3)`","float32","0 to 1"],["Usable flag (`check_leaf`, first value)","-","bool","True when the reconstruction error is from the low limit to the high limit"],["Reconstruction error (`check_leaf`, second value)","-","float","0 or more"],["Reconstruction (`reconstruct`, after removing the batch dimension and scaling values to 0-255)","`(128, 128, 3)`","uint8","0-255, RGB"]]],
       ],
       l3: [
-        ["p","These are the default settings. The final settings depend on experiments. The model compresses 49,152 input values to 128. The threshold is the 99th percentile of reconstruction errors on validation leaves from all 10 classes, diseased and healthy. The value here, 0.0100, is a placeholder."],
-        ["t",[["Layer","Operation","Shape after the layer"],["Input","Batch dimension added","`(1, 128, 128, 3)`"],["Encoder 1","Conv2D 32, 3x3, stride 2, ReLU, BatchNorm","`(1, 64, 64, 32)`"],["Encoder 2","Conv2D 64, 3x3, stride 2, ReLU, BatchNorm","`(1, 32, 32, 64)`"],["Encoder 3","Conv2D 128, 3x3, stride 2, ReLU, BatchNorm","`(1, 16, 16, 128)`"],["Encoder 4","Conv2D 256, 3x3, stride 2, ReLU, BatchNorm","`(1, 8, 8, 256)`"],["Latent","Flatten, Dense 128","`(1, 128)`"],["Expand","Dense 16384, ReLU, then reshape","`(1, 8, 8, 256)`"],["Decoder 1","Conv2DTranspose 256, 3x3, stride 2, ReLU, BatchNorm","`(1, 16, 16, 256)`"],["Decoder 2","Conv2DTranspose 128, 3x3, stride 2, ReLU, BatchNorm","`(1, 32, 32, 128)`"],["Decoder 3","Conv2DTranspose 64, 3x3, stride 2, ReLU, BatchNorm","`(1, 64, 64, 64)`"],["Decoder 4","Conv2DTranspose 32, 3x3, stride 2, ReLU, BatchNorm","`(1, 128, 128, 32)`"],["Model output","Conv2D 3, 3x3, sigmoid","`(1, 128, 128, 3)`"],["Reconstruction error","Mean squared error between input and model output","scalar, 0 or more"],["Gate","Compare the reconstruction error with the threshold (0.0100)","bool and float"],["Reconstruction","Batch dimension removed, values scaled to 0-255, converted to uint8","`(128, 128, 3)`"]]],
+        ["p","These are the final settings. The model compresses 49,152 input values to 256. The two limits are the 1st and 99th percentiles of reconstruction errors on validation leaves from all 10 classes, diseased and healthy: 0.00078 and 0.00904."],
+        ["t",[["Layer","Operation","Shape after the layer"],["Input","Batch dimension added","`(1, 128, 128, 3)`"],["Encoder 1","Conv2D 32, 3x3, stride 2, ReLU, BatchNorm","`(1, 64, 64, 32)`"],["Encoder 2","Conv2D 64, 3x3, stride 2, ReLU, BatchNorm","`(1, 32, 32, 64)`"],["Encoder 3","Conv2D 128, 3x3, stride 2, ReLU, BatchNorm","`(1, 16, 16, 128)`"],["Encoder 4","Conv2D 256, 3x3, stride 2, ReLU, BatchNorm","`(1, 8, 8, 256)`"],["Latent","Flatten, Dense 256","`(1, 256)`"],["Expand","Dense 16384, ReLU, then reshape","`(1, 8, 8, 256)`"],["Decoder 1","Conv2DTranspose 256, 3x3, stride 2, ReLU, BatchNorm","`(1, 16, 16, 256)`"],["Decoder 2","Conv2DTranspose 128, 3x3, stride 2, ReLU, BatchNorm","`(1, 32, 32, 128)`"],["Decoder 3","Conv2DTranspose 64, 3x3, stride 2, ReLU, BatchNorm","`(1, 64, 64, 64)`"],["Decoder 4","Conv2DTranspose 32, 3x3, stride 2, ReLU, BatchNorm","`(1, 128, 128, 32)`"],["Model output","Conv2D 3, 3x3, sigmoid","`(1, 128, 128, 3)`"],["Reconstruction error","Mean squared error between input and model output","scalar, 0 or more"],["Gate","Check that the reconstruction error is from 0.00078 to 0.00904","bool and float"],["Reconstruction","Batch dimension removed, values scaled to 0-255, converted to uint8","`(128, 128, 3)`"]]],
       ],
       l4: [
         ["p","After a rejection, the pipeline stops. No other model runs."],
-        ["t",[["Situation","What happens","Signal"],["Reconstruction error is above the threshold","`check_leaf` returns False and the reconstruction error. It raises no exception.","Handled"],["Float array with values 0 to 1","`load_image` makes the photo almost black. The result is wrong, with no error.","Silent"],["BGR array","The colors are wrong, so the reconstruction error is not reliable. No error occurs.","Silent"],["Path does not exist, or is not an image","Pillow raises an error in `load_image`.","Error"],["`ae.keras` or `thresholds.json` is missing","Loading fails on the first call. There is no fallback.","Error"]]],
+        ["t",[["Situation","What happens","Signal"],["Reconstruction error is above the high limit or below the low limit","`check_leaf` returns False and the reconstruction error. It raises no exception.","Handled"],["Float array with values 0 to 1","`load_image` makes the photo almost black. The result is wrong, with no error.","Silent"],["BGR array","The colors are wrong, so the reconstruction error is not reliable. No error occurs.","Silent"],["Path does not exist, or is not an image","Pillow raises an error in `load_image`.","Error"],["`ae.keras` or `thresholds.json` is missing","`check_leaf` fails on the first call. There is no fallback.","Error"],["`thresholds.json` has no `threshold_low`","Only the high limit applies, so blurred photos can pass. No error occurs.","Silent"]]],
       ],
       l5: [
         ["h","Why"],
-        ["ul",["The check runs before the convolutional neural network (CNN), because the CNN always picks one of its 10 classes, even for a cat photo.","The model trains on all 10 classes, because the check must accept diseased leaves too."]],
+        ["ul",["The check runs before the convolutional neural network (CNN), because the CNN always picks one of its 10 classes, even for a cat photo.","The model trains on all 10 classes, because the check must accept diseased leaves too.","The low limit rejects very blurred photos, because the model rebuilds them too well."]],
         ["h","Known weakness"],
-        ["ul",["The check rejects some good photos.","Dark, blurry or other-plant photos may pass.","A resize difference can change the decision."]],
-        ["h","Open decision"],
-        ["ul",["Choose the latent size by validation reconstruction error only, or also by ROC AUC?"]],
+        ["ul",["The check rejects some good photos, such as close-ups.","Most dark photos pass. The low limit helps with strong blur only.","The high limit rejects 77.7% of non-leaf photos, so some pass (measured on an earlier version of the model)."]],
+        ["h","Decided"],
+        ["ul",["The latent size was chosen by validation reconstruction error only."]],
       ],
     },
     cnn: { title: "Step: CNN",
       l2: [
         ["p","The CNN reads one photo. Position `i` in the return value is the probability of `config.CLASSES[i]`."],
-        ["t",[["Payload","Shape","Type","Range"],["Input photo, as an array","`(H, W, 3)`, any height and width","uint8","0-255, RGB"],["Input photo, as a path","-","`str` or path object","An image file that Pillow can open"],["After `load_image` (converts to RGB, resizes, scales)","`(128, 128, 3)`","float32","0 to 1"],["Model input, after adding the batch dimension","`(1, 128, 128, 3)`","float32","0 to 1"],["Return value of `predict_image`, after removing the batch dimension","`(10,)`","float32","0 or more each, sum 1 within 0.001"]]],
+        ["t",[["Payload","Shape","Type","Range"],["Input photo, as an array","`(H, W, 3)`, any height and width","uint8","0-255, RGB"],["Input photo, as a path","-","`str` or path object","An image file that Pillow can open"],["After `center_square` (crops the centre square) and `load_image` (converts to RGB, resizes, scales)","`(128, 128, 3)`","float32","0 to 1"],["Model input, after adding the batch dimension","`(1, 128, 128, 3)`","float32","0 to 1"],["Return value of `predict_image`, after removing the batch dimension","`(10,)`","float32","0 or more each, sum 1 within 0.001"]]],
       ],
       l3: [
-        ["p","These are the default settings. MobileNetV2 is a comparison model, not the default."],
-        ["t",[["Layer","Operation","Shape after the layer"],["Input","Batch dimension added","`(1, 128, 128, 3)`"],["Augmentation","Random flip, rotation and zoom, training only","`(1, 128, 128, 3)`"],["Block 1","Conv2D 32, 3x3, ReLU, BatchNorm, MaxPool, Dropout 0.15","`(1, 64, 64, 32)`"],["Block 2","Conv2D 64, 3x3, ReLU, BatchNorm, MaxPool, Dropout 0.15","`(1, 32, 32, 64)`"],["Block 3","Conv2D 128, 3x3, ReLU, BatchNorm, MaxPool, Dropout 0.15","`(1, 16, 16, 128)`"],["`last_conv`","Conv2D 128, 3x3, ReLU","`(1, 16, 16, 128)`"],["Pooling","GlobalAveragePooling2D, then Dropout 0.3","`(1, 128)`"],["Output layer","Dense 10, softmax","`(1, 10)`"],["Output","Batch dimension removed","`(10,)`"]]],
+        ["p","The shipped model is MobileNetV2, trained on lab photos and garden photos. A small CNN from scratch is the lab baseline only."],
+        ["t",[["Layer","Operation","Shape after the layer"],["Input","Batch dimension added","`(1, 128, 128, 3)`"],["Augmentation","Random flip, rotation, zoom, brightness and contrast, training only","`(1, 128, 128, 3)`"],["Resizing","Resize to 224x224","`(1, 224, 224, 3)`"],["Scaling","Scale values to -1 to 1","`(1, 224, 224, 3)`"],["MobileNetV2 base","ImageNet weights, last 30 layers fine-tuned, except BatchNorm","`(1, 7, 7, 1280)`"],["Pooling","GlobalAveragePooling2D, then Dropout 0.3","`(1, 1280)`"],["Output layer","Dense 10, softmax","`(1, 10)`"],["Output","Batch dimension removed","`(10,)`"]]],
       ],
       l4: [
         ["p","The autoencoder rejects unusable photos before this step."],
-        ["t",[["Situation","What happens","Signal"],["Photo is not a leaf","No error. The model still returns probabilities that sum to 1.","Silent"],["Float array with values 0 to 1","`load_image` makes the photo almost black. The result is wrong, with no error.","Silent"],["BGR array","The colors are wrong. No error occurs.","Silent"],["Path does not exist, or is not an image","Pillow raises an error in `load_image`.","Error"],["`cnn.keras` is missing","Loading fails on the first call. There is no fallback.","Error"]]],
+        ["t",[["Situation","What happens","Signal"],["Photo is not a leaf","No error. The model still returns probabilities that sum to 1.","Silent"],["Float array with values 0 to 1","`center_square` makes the photo almost black. The result is wrong, with no error.","Silent"],["BGR array","The colors are wrong. No error occurs.","Silent"],["Path does not exist, or is not an image","Pillow raises an error in `load_image`.","Error"],["`cnn.keras` is missing","Loading fails on the first call. There is no fallback.","Error"]]],
       ],
       l5: [
         ["h","Why"],
         ["ul",["The CNN outputs a full vector, not one label, because fusion needs the whole vector.","Splits group photos by leaf, because a random split would put near-duplicates in both train and test."]],
         ["h","Known weakness"],
-        ["ul",["The team expects high accuracy on PlantVillage lab photos and a large drop on PlantDoc field photos. Neither is measured yet.","A high probability is not proof.","Training and prediction resize differently."]],
-        ["h","Open decision"],
-        ["ul",["Does the small CNN or MobileNetV2 become `cnn.keras`?"]],
+        ["ul",["Accuracy is 0.934 on PlantVillage lab photos, but only 0.482 on 224 PlantDoc garden photos.","A high probability is not proof.","The model saw no garden photos of Target spot or Spider mites."]],
+        ["h","Decided"],
+        ["ul",["MobileNetV2 is `cnn.keras`, because users take photos in gardens. It gets 0.482 on garden photos, against 0.246 for the small CNN."]],
       ],
     },
     nlp: { title: "Step: NLP",
       l2: [
         ["p","The natural language processing (NLP) model reads one typed description. The caller must not lowercase, tokenize or shorten the text."],
-        ["t",[["Payload","Shape","Type","Range"],["Input text","-","`str`","Any length. May be empty"],["Model input, after adding the batch dimension","`(1, 1)`","string","The raw text"],["After the vectorizer (reads the first 40 tokens)","`(1, 40)`","int64","0 to 4999"],["Return value of `predict_text`","`(10,)`","float32","0 or more each, sum 1 within 0.001"],["Empty or whitespace-only input (model does not run)","`(10,)`","float32","0.1 for every class"]]],
-        ["p","A token is one word. The vocabulary holds at most 5,000 entries. Entry 0 is padding. Entry 1 is every unknown word."],
+        ["t",[["Payload","Shape","Type","Range"],["Input text","-","`str`","Any length. May be empty"],["Model input, after adding the batch dimension","`(1, 1)`","string","The raw text"],["After the vectorizer (reads the first 40 tokens)","`(1, 40)`","int64","0 to 489"],["Return value of `predict_text`","`(10,)`","float32","0 or more each, sum 1 within 0.001"],["Empty or whitespace-only input (model does not run)","`(10,)`","float32","0.1 for every class"]]],
+        ["p","A token is one word. The vocabulary has room for 5,000 entries, and the final model uses 490. Entry 0 is padding. Entry 1 is every unknown word."],
       ],
       l3: [
         ["p","A long short-term memory (LSTM) layer reads tokens in order. A bidirectional LSTM uses two of them: one reads from start to end, and the other reads from end to start. The final model uses 128 units in each direction, chosen by a 12-run sweep."],
@@ -612,16 +613,16 @@ const COPY = {
     fusion: { title: "Step: Fusion",
       l2: [
         ["p","Fusion has no model. It reads two vectors and one flag, and returns one result. The pipeline sets `text_given` to True when the text is not blank."],
-        ["t",[["Payload","Shape","Type","Range"],["`p_img`, from the CNN","`(10,)`","float32","0 or more each, sum 1 within 0.001"],["`p_txt`, from the NLP model","`(10,)`","float32","Same as `p_img`. All 0.1 when the text is empty"],["`text_given`","-","bool","False when the text is blank"],["`probs`, after the weighted average (weights 0.7 and 0.3)","`(10,)`","float32","0 to 1, sum 1. Equal to `p_img` when `text_given` is False"],["Output: `FusionResult`","dictionary, 7 keys","-","Keys are always present"]]],
+        ["t",[["Payload","Shape","Type","Range"],["`p_img`, from the CNN","`(10,)`","float32","0 or more each, sum 1 within 0.001"],["`p_txt`, from the NLP model","`(10,)`","float32","Same as `p_img`. All 0.1 when the text is empty"],["`text_given`","-","bool","False when the text is blank"],["`probs`, after the weighted average (weights 0.6 and 0.4)","`(10,)`","float32","0 to 1, sum 1. Equal to `p_img` when `text_given` is False"],["Output: `FusionResult`","dictionary, 7 keys","-","Keys are always present"]]],
         ["p","The output keys are `probs`, `label`, `confidence`, `abstain`, `conflict`, `cnn_label` and `nlp_label`."],
       ],
       l3: [
-        ["p","Fusion has no layers. Its weights and limits are placeholders until the team tunes them. Confidence below 0.55 abstains, and exactly 0.55 passes. A conflict needs text, different top classes, and top values above 0.5 for both models. Exactly 0.5 is not a conflict. Fusion checks for conflict only when the user gives text."],
-        ["t",[["Case","Step","Calculation or value"],["`agree`","Top of `p_img`","`Tomato___Early_blight`, 0.84"],["`agree`","Top of `p_txt`","`Tomato___Early_blight`, 0.70"],["`agree`","Fused value for `Tomato___Early_blight`","0.7 x 0.84 + 0.3 x 0.70 = 0.588 + 0.210 = 0.798"],["`agree`","Result","Confidence 0.798, label `Tomato___Early_blight`, abstain False, conflict False"],["`noText`","Text","Empty string. `text_given` is False, so `probs` equals `p_img`"],["`noText`","Fused value for `Tomato___Early_blight`","0.84 (no weights used)"],["`noText`","Result","Confidence 0.84, label `Tomato___Early_blight`, `nlp_label` None, abstain False, conflict False"],["`disagree`","Top of `p_img`","`Tomato___Early_blight`, 0.82"],["`disagree`","Top of `p_txt`","`Tomato___Septoria_leaf_spot`, 0.78"],["`disagree`","Fused value for `Tomato___Early_blight`","0.7 x 0.82 + 0.3 x 0.04 = 0.574 + 0.012 = 0.586"],["`disagree`","Fused value for `Tomato___Septoria_leaf_spot`","0.7 x 0.05 + 0.3 x 0.78 = 0.035 + 0.234 = 0.269"],["`disagree`","Result","Confidence 0.586, label `Tomato___Early_blight`, conflict True, abstain True"],["`healthy`","Top of `p_img`","`Tomato___healthy`, 0.90"],["`healthy`","Top of `p_txt`","`Tomato___healthy`, 0.80"],["`healthy`","Fused value for `Tomato___healthy`","0.7 x 0.90 + 0.3 x 0.80 = 0.630 + 0.240 = 0.870"],["`healthy`","Result","Confidence 0.870, label `Tomato___healthy`, abstain False, conflict False"]]],
+        ["p","Fusion has no layers. Its weights and limits are tuned on validation pairs. Confidence below 0.45 abstains, and exactly 0.45 passes. A conflict needs text, different top classes, and top values above 0.9 for both models. Exactly 0.9 is not a conflict. Fusion checks for conflict only when the user gives text."],
+        ["t",[["Case","Step","Calculation or value"],["`agree`","Top of `p_img`","`Tomato___Early_blight`, 0.84"],["`agree`","Top of `p_txt`","`Tomato___Early_blight`, 0.70"],["`agree`","Fused value for `Tomato___Early_blight`","0.6 x 0.84 + 0.4 x 0.70 = 0.504 + 0.280 = 0.784"],["`agree`","Result","Confidence 0.784, label `Tomato___Early_blight`, abstain False, conflict False"],["`noText`","Text","Empty string. `text_given` is False, so `probs` equals `p_img`"],["`noText`","Fused value for `Tomato___Early_blight`","0.84 (no weights used)"],["`noText`","Result","Confidence 0.84, label `Tomato___Early_blight`, `nlp_label` None, abstain False, conflict False"],["`disagree`","Top of `p_img`","`Tomato___Early_blight`, 0.93"],["`disagree`","Top of `p_txt`","`Tomato___Septoria_leaf_spot`, 0.92"],["`disagree`","Fused value for `Tomato___Early_blight`","0.6 x 0.93 + 0.4 x 0.01 = 0.558 + 0.004 = 0.562"],["`disagree`","Fused value for `Tomato___Septoria_leaf_spot`","0.6 x 0.01 + 0.4 x 0.92 = 0.006 + 0.368 = 0.374"],["`disagree`","Result","Confidence 0.562, label `Tomato___Early_blight`, conflict True, abstain True"],["`healthy`","Top of `p_img`","`Tomato___healthy`, 0.90"],["`healthy`","Top of `p_txt`","`Tomato___healthy`, 0.80"],["`healthy`","Fused value for `Tomato___healthy`","0.6 x 0.90 + 0.4 x 0.80 = 0.540 + 0.320 = 0.860"],["`healthy`","Result","Confidence 0.860, label `Tomato___healthy`, abstain False, conflict False"]]],
         ["p","Confidence rule (Pass or Fail):"],
-        ["t",[["Check","Limit","`agree`","`noText`","`disagree`","`healthy`"],["Confidence at least the limit","0.55","Pass","Pass","Pass","Pass"]]],
+        ["t",[["Check","Limit","`agree`","`noText`","`disagree`","`healthy`"],["Confidence at least the limit","0.45","Pass","Pass","Pass","Pass"]]],
         ["p","Conflict conditions (Yes, No, or Not evaluated). Fusion does not evaluate the conflict checks when there is no text."],
-        ["t",[["Condition","Limit","`agree`","`noText`","`disagree`","`healthy`"],["User gave text","-","Yes","No","Yes","Yes"],["Top classes of `p_img` and `p_txt` differ","-","No","Not evaluated","Yes","No"],["Top value of `p_img` above the limit","0.5","Yes","Not evaluated","Yes","Yes"],["Top value of `p_txt` above the limit","0.5","Yes","Not evaluated","Yes","Yes"]]],
+        ["t",[["Condition","Limit","`agree`","`noText`","`disagree`","`healthy`"],["User gave text","-","Yes","No","Yes","Yes"],["Top classes of `p_img` and `p_txt` differ","-","No","Not evaluated","Yes","No"],["Top value of `p_img` above the limit","0.9","No","Not evaluated","Yes","No"],["Top value of `p_txt` above the limit","0.9","No","Not evaluated","Yes","No"]]],
         ["p","Outcome:"],
         ["t",[["Output","`agree`","`noText`","`disagree`","`healthy`"],["Conflict","False","False","True","False"],["Abstain (low confidence, or conflict)","False","False","True","False"]]],
       ],
@@ -630,11 +631,11 @@ const COPY = {
       ],
       l5: [
         ["h","Why"],
-        ["ul",["Fusion combines vectors, not labels, because the vectors show how sure each model is.","Fusion checks for conflict, because an average can hide a disagreement. In `disagree`, 0.586 passes the confidence rule alone.","Fusion abstains on low confidence, because a wrong diagnosis can lead to the wrong treatment."]],
+        ["ul",["Fusion combines vectors, not labels, because the vectors show how sure each model is.","Fusion checks for conflict, because an average can hide a disagreement. In `disagree`, 0.562 passes the confidence rule alone.","Fusion abstains on low confidence, because a wrong diagnosis can lead to the wrong treatment."]],
         ["h","Known weakness"],
-        ["ul",["With placeholder settings, a photo probability of 0.75 passes alone and becomes an abstention (0.525) when the text gives that class 0.","Both models can be wrong about the same class with high probabilities. Fusion cannot detect this."]],
-        ["h","Open decision"],
-        ["ul",["How do we build validation pairs and tune?","How much accuracy do we accept for a lower abstain rate?"]],
+        ["ul",["A photo probability of 0.70 passes alone, and becomes an abstention (0.42) when the text gives that class 0.","45 of the 2,731 validation pairs get a wrong diagnosis without an abstention.","Both models can be wrong about the same class with high probabilities. Fusion cannot detect this."]],
+        ["h","Decided"],
+        ["ul",["Each validation photo got a random description of the same class, and about 10% got a different class.","The settings have the best accuracy when fusion does not abstain, with at most 10% abstentions.","On test pairs, the fused accuracy is 0.942, against 0.934 for the CNN alone. Fusion abstains on 10.2%, and its accuracy on the others is 0.978."]],
       ],
     },
     cyclegan: { title: "Step: CycleGAN",
@@ -645,8 +646,8 @@ const COPY = {
         ["t",[["Result from fusion","`heal` receives","`show_disease` receives"],["Disease in `available_diseases()`","The original photo","The healed image from `heal`"],["Healthy","Not called","The original photo, with the first full class name in `available_diseases()` as `disease`"],["Disease not in `available_diseases()`","Not called","Not called"],["Uncertain, with any label","Not called","Not called"]]],
       ],
       l3: [
-        ["p","`G` and `F` have the same layers and different weights. These are the default settings."],
-        ["t",[["Layer","Operation","Shape after the layer"],["Input","Batch dimension added, range set to -1 to 1","`(1, 128, 128, 3)`"],["Convolution","Conv2D 64, 7x7, InstanceNorm, ReLU","`(1, 128, 128, 64)`"],["Downsample 1","Conv2D 128, 3x3, stride 2, InstanceNorm, ReLU","`(1, 64, 64, 128)`"],["Downsample 2","Conv2D 256, 3x3, stride 2, InstanceNorm, ReLU","`(1, 32, 32, 256)`"],["Residual blocks","6 blocks, each with 2 x Conv2D 256, 3x3, InstanceNorm and a skip connection","`(1, 32, 32, 256)`"],["Upsample 1","Conv2DTranspose 128, 3x3, stride 2, InstanceNorm, ReLU","`(1, 64, 64, 128)`"],["Upsample 2","Conv2DTranspose 64, 3x3, stride 2, InstanceNorm, ReLU","`(1, 128, 128, 64)`"],["Output layer","Conv2D 3, 7x7, tanh","`(1, 128, 128, 3)`"],["Output","Batch dimension removed, range set to 0-255, converted to uint8","`(128, 128, 3)`"]]],
+        ["p","`G` and `F` have the same layers and different weights. These are the final settings."],
+        ["t",[["Layer","Operation","Shape after the layer"],["Input","Batch dimension added, range set to -1 to 1","`(1, 128, 128, 3)`"],["Convolution","Conv2D 64, 7x7, InstanceNorm, ReLU","`(1, 128, 128, 64)`"],["Downsample 1","Conv2D 128, 3x3, stride 2, InstanceNorm, ReLU","`(1, 64, 64, 128)`"],["Downsample 2","Conv2D 256, 3x3, stride 2, InstanceNorm, ReLU","`(1, 32, 32, 256)`"],["Residual blocks","6 blocks, each with 2 x Conv2D 256, 3x3, InstanceNorm and a skip connection","`(1, 32, 32, 256)`"],["Upsample 1","Conv2DTranspose 128, 3x3, stride 2, InstanceNorm, ReLU","`(1, 64, 64, 128)`"],["Upsample 2","Conv2DTranspose 64, 3x3, stride 2, InstanceNorm, ReLU","`(1, 128, 128, 64)`"],["Output layer","Conv2D 3, 7x7, tanh","`(1, 128, 128, 3)`"],["Output","Batch dimension removed, range set to 0-255, converted to uint8","`(128, 128, 3)`"],["Median filter","`heal` only: 3x3 median filter, to remove the fine grain that `G` adds","`(128, 128, 3)`"]]],
       ],
       l4: [
         ["t",[["Situation","What happens","Signal"],["`F.keras` is missing, but `G.keras` exists","`available_diseases` still lists the disease. `heal` works, then `show_disease` raises an error. `pipeline.run` fails and returns no result, so the diagnosis is lost too.","Error"],["The first disease that `available_diseases` lists has no `F.keras`","The same error occurs for every healthy leaf.","Error"],["A direct call names a disease with no weights","Loading fails. There is no fallback.","Error"],["`disease` is a short name, such as \"Early blight\"","`IndexError`, because the name has no `___`.","Error"],["Path does not exist, or is not an image","Pillow raises an error in `load_image`.","Error"],["Float array with values 0 to 1","`load_image` makes the photo almost black. No error occurs, but the result is wrong.","Silent"],["Photo does not show the named disease","No error. The generator still returns an image, which has no useful meaning.","Silent"],["Disease has no `G.keras`, or is not in `config.GAN_DISEASES`","`available_diseases` leaves it out. The pipeline skips the images. The diagnosis and tips still appear.","Handled"],["No disease has a `G.keras`","`available_diseases` returns an empty list. The pipeline makes no images, not even for a healthy leaf.","Handled"]]],
@@ -655,9 +656,9 @@ const COPY = {
         ["h","Why"],
         ["ul",["The model uses two photo sets, because no photos show one leaf both diseased and healthy.","The cycle loss pushes both generators to keep the same leaf, because an image must come back close to the original."]],
         ["h","Known weakness"],
-        ["ul",["A healed image is not evidence that the plant can recover.","Only Early blight is in `config.GAN_DISEASES` today, so the other eight diseases get no images.","The generators can change more than the disease. Image quality is not measured yet."]],
-        ["h","Open decision"],
-        ["ul",["If training uses 64 x 64, is output enlarged to 128 x 128?"]],
+        ["ul",["A healed image is not evidence that the plant can recover.","Only Early blight is in `config.GAN_DISEASES` today, so the other eight diseases get no images.","The generators can change more than the disease. On 152 test photos, the CNN calls 78.9% of the healed images healthy. Nothing measures realism directly.","The warning image sometimes shows little or no disease."]],
+        ["h","Decided"],
+        ["ul",["The model trained at 128 x 128, so it does not need to enlarge its output."]],
       ],
     },
     tips: { title: "Step: Care tips",
@@ -711,12 +712,15 @@ const COPY = {
     ],
     evaluation: [
       ["p","Image splits are `train`, `val` and `test`. Splits group photos by `leaf_id`."],
-      ["t",[["What","Rule"],["Image splits","The CNN, autoencoder and CycleGAN read the same split files."],["Text for training","GPT-generated PlantWild prompts and AI-written paraphrases, minus the held-out part."],["Text for validation and test","Held out from the same machine-written text: 77 val and 77 test sentences. Near duplicates stay on one side of the split. The planned human-written set was dropped."],["Tuning","Use validation data only. Never use test data to choose a setting."],["Autoencoder threshold","Set on normal validation leaves from all 10 classes, at the 99th percentile."],["Test pairs","Each CNN test photo gets a random NLP test description of the same class. For 10% of photos, the description is from a different class."],["Final test use","Evaluate the chosen fusion setting on the test pairs. Do not change it afterwards."]]],
+      ["t",[["What","Rule"],["Image splits","The CNN, autoencoder and CycleGAN read the same split files."],["Text for training","GPT-generated PlantWild prompts and AI-written paraphrases, minus the held-out part."],["Text for validation and test","Held out from the same machine-written text: 77 val and 77 test sentences. Near duplicates stay on one side of the split. The planned human-written set was dropped."],["Tuning","Use validation data only. Never use test data to choose a setting."],["Autoencoder threshold","Two limits, set on normal validation leaves from all 10 classes, at the 1st and 99th percentiles."],["Test pairs","Each CNN test photo gets a random NLP test description of the same class. For 10% of photos, the description is from a different class."],["Final test use","Evaluate the chosen fusion setting on the test pairs. Do not change it afterwards."]]],
+      ["p","Test results:"],
+      ["t",[["What","Result"],["CNN, lab photos (2,748)","Accuracy 0.934"],["CNN, garden photos (224)","Accuracy 0.482"],["NLP, machine-written text (77)","Accuracy 0.792"],["Fusion, test pairs (2,748)","Accuracy 0.942. It abstains on 10.2%, and the accuracy on the others is 0.978"],["Autoencoder, lab photos (2,748)","The high limit rejects 0.47% of good leaves"],["CycleGAN, healed Early blight photos (152)","The CNN calls 78.9% healthy"]]],
       ["p","Not measured yet:"],
-      ["ul",["CNN accuracy, on lab and field photos.","Autoencoder rejection rate on new photos. It may be higher for field photos.","Effect of the resize difference, on the CNN and the autoencoder.","NLP accuracy on real users' wording. Val and test text is machine-written.","CycleGAN image quality.","Fusion settings.","Fused accuracy, on the test pairs."]],
+      ["ul",["Autoencoder rejection rate on garden photos.","Both autoencoder limits together, on the test split and the bad photos.","NLP accuracy on real users' wording. Val and test text is machine-written.","How realistic the CycleGAN images are."]],
     ],
     open: [
-      ["ol",["Does the small CNN or MobileNetV2 become `cnn.keras`?","Does training use `tf.image.resize`, or Pillow as `load_image` does?","Is the latent size chosen by validation reconstruction error only, or also by ROC AUC on the anomaly set?","How do we pair validation photos with validation descriptions? How many pairs differ in class? Do we start from the accuracy formula for `w_cnn`, and then tune on the pairs?","How much accuracy do we accept for a lower abstain rate?","If CycleGAN trains at 64 x 64, does the module enlarge its output to 128 x 128?","Does `thresholds.json` need `percentile` and `val_mse_mean`, or only `threshold`?"]],
+      ["p","Every design question now has an answer."],
+      ["ul",["`cnn.keras` is MobileNetV2, trained on lab and garden photos.","The CNN and the autoencoder train with Pillow, as `load_image` does. The CycleGAN trains with `tf.image.resize`.","The latent size is 256, chosen by validation reconstruction error only.","Each validation photo gets a random description of the same class, and about 10% get a different class.","Fusion keeps the best accuracy when it does not abstain, with at most 10% abstentions.","The CycleGAN trained at 128 x 128.","`thresholds.json` needs `threshold` and `threshold_low`. The other keys are records only."]],
     ],
   },
 };
@@ -798,7 +802,7 @@ const $ = s => document.querySelector(s);
 const pct = x => Math.round(x * 100) + "%";
 const highest = p => Math.max(...p);
 const shortName = c => c.split("___")[1].replace(" Two-spotted_spider_mite", "").replace("Tomato_", "").replaceAll("_", " ").replace(/^./, x => x.toUpperCase());
-const limit = pct(MIN_CONF), gap = pct(DISAGREE_GAP), threshold = AE_THRESHOLD.toFixed(4);
+const limit = pct(MIN_CONF), gap = pct(DISAGREE_GAP), threshold = AE_THRESHOLD.toFixed(4), low = AE_LOW.toFixed(4);
 
 const CASE_NAME = { agree: "Photo and text agree", notLeaf: "Not a leaf", noText: "No text", disagree: "Models disagree", healthy: "Healthy leaf" };
 const PHOTO_ART = { agree: "blight", notLeaf: "mug", noText: "blight", disagree: "mixed", healthy: "healthy" };
@@ -834,7 +838,7 @@ function gauge({ name, value, max, limit, color, text, limitText, maxText, half,
     <i role="meter" aria-label="${name}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${shown}" aria-valuetext="${text}"></i><b></b>
     <span class="error" aria-hidden="true">${text}</span><span class="min">0</span><span class="limit">${limitText}</span><span class="max">${maxText}</span></div>`;
 }
-const errorBar = (error, color) => gauge({ name: "Reconstruction error", value: error, max: .04, limit: AE_THRESHOLD, color, text: error.toFixed(4), limitText: `Threshold: ${threshold}`, maxText: .04, half: 30 });
+const errorBar = (error, color) => gauge({ name: "Reconstruction error", value: error, max: .04, limit: AE_THRESHOLD, color, text: error.toFixed(4), limitText: `High limit: ${threshold}`, maxText: .04, half: 30 });
 const confidenceBar = (f, color) => gauge({ name: "Confidence", value: f.confidence, max: 1, limit: MIN_CONF, color, text: `${pct(f.confidence)} confidence`, limitText: `Limit: ${limit}`, maxText: "100%", half: 70, kind: "share" })
   + (f.conflict ? `<p class="small"><strong>Conflict:</strong> ${pct(f.confidence)} is above the limit, but the two models name different diseases. Fusion abstains.</p>` : "");
 
@@ -855,9 +859,9 @@ const STEPS = {
       q: "Is this a usable leaf photo?",
       a: r.usable ? "Yes. The photo is usable." : "No. The pipeline stops.",
       body: r.usable
-        ? `The autoencoder compresses the photo and then rebuilds it. For a tomato leaf, the reconstruction is close to the photo. The reconstruction error is ${c.reconError.toFixed(4)}, which is below the threshold of ${threshold}.`
-        : `The autoencoder learns to rebuild tomato leaves only. It cannot rebuild this mug well. The reconstruction error is ${c.reconError.toFixed(4)}, which is above the threshold of ${threshold}. No other model runs.`,
-      fn: "check_leaf(img)", io: "(H, W, 3) uint8 → (bool, float)",
+        ? `The autoencoder compresses the photo and then rebuilds it. For a tomato leaf, the reconstruction is close to the photo. The reconstruction error is ${c.reconError.toFixed(4)}, which is between the limits of ${low} and ${threshold}.`
+        : `The autoencoder learns to rebuild tomato leaves only. It cannot rebuild this mug well. The reconstruction error is ${c.reconError.toFixed(4)}, which is above the high limit of ${threshold}. No other model runs.`,
+      fn: "check_leaf(image)", io: "(H, W, 3) uint8 → (bool, float)",
       viz: images([photo(c), rebuilt(c)], "low")
         + errorBar(c.reconError, r.usable ? "photo" : "stop"),
     }),
@@ -869,7 +873,7 @@ const STEPS = {
       q: "What does the photo show?",
       a: `${shortName(r.fusion.cnn_label)}, ${pct(highest(r.pImg))}`,
       body: "The convolutional neural network (CNN) gives a probability to each of 10 classes. Nine classes are diseases, and one is healthy. Fusion uses all 10 values, not only the top class.",
-      fn: "predict_image(img)", io: "(H, W, 3) uint8 → (10,) float32",
+      fn: "predict_image(image)", io: "(H, W, 3) uint8 → (10,) float32",
       viz: bars([["Photo", r.pImg, "var(--photo)"]]),
     }),
   },
@@ -912,7 +916,7 @@ const STEPS = {
       q: "What does the leaf look like without the disease?",
       a: "The same leaf, with no spots",
       body: "The CycleGAN has two generators for each disease. This generator removes the signs of early blight from the photo. The healed image gives the user a healthy target. It does not show that the plant can recover.",
-      fn: "heal(img, disease)", io: "(H, W, 3) uint8 → (128, 128, 3) uint8",
+      fn: "heal(image, disease)", io: "(H, W, 3) uint8 → (128, 128, 3) uint8",
       viz: images([photo(c), healed()]),
     }),
   },
@@ -929,7 +933,7 @@ const STEPS = {
       q: "What are the warning signs?",
       a: "Brown spots with rings",
       body: "The leaf is healthy, so there is no healed image. The generator adds the signs of early blight to the photo. The warning image shows what a disease could look like on this leaf.",
-      fn: "show_disease(img, disease)", io: "(H, W, 3) uint8 → (128, 128, 3) uint8",
+      fn: "show_disease(image, disease)", io: "(H, W, 3) uint8 → (128, 128, 3) uint8",
       viz: images([photo(c), warning(r)]),
     },
   },
@@ -967,7 +971,7 @@ const STEPS = {
 };
 
 function finding(r) {
-  if (!r.usable) return { word: "Rejected", color: "stop", sub: "The app asks for a clear photo of a single tomato leaf. It gives no diagnosis." };
+  if (!r.usable) return { word: "Rejected", color: "stop", sub: "The app asks for a clear photo of one whole tomato leaf. It gives no diagnosis." };
   const f = r.fusion;
   if (f.abstain) return { word: "Uncertain", color: "hold", sub: "The photo and the description do not agree. The app tells the user to consult the local extension office." };
   return {
