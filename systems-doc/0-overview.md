@@ -1,6 +1,6 @@
 # System overview
 
-**Status:** Partly built. The shared contracts, fusion, care tips and pipeline are built. The four models and the app are not.
+**Status:** Built. All four models are trained, fusion is tuned, and the pipeline and the app run end to end.
 
 This page shows how the parts of Plant Doctor connect. Each component has its own page with the details.
 
@@ -51,7 +51,7 @@ flowchart TD
     fusion -- "FusionResult" --> sure
     sure -- "No" --> abstain --> general --> result
     sure -- "Yes" --> label
-    label -- "Disease with a CycleGAN pair" --> heal
+    label -- "Early blight, the only<br/>CycleGAN pair" --> heal
     heal -- "healed image" --> warn
     label -- "Healthy: original photo" --> warn
     label -- "Other disease" --> tips
@@ -60,7 +60,7 @@ flowchart TD
 
 The numbers give the order in which `pipeline.run` calls the components. The CNN and NLP models do not depend on each other.
 
-An uncertain result gets no images, even when its label is healthy.
+An uncertain result gets no images, even when its label is healthy. Only Early blight has a trained CycleGAN pair today.
 
 ## Component inputs and outputs
 
@@ -87,7 +87,7 @@ For a walkthrough of five example cases, open the [technical walkthrough](https:
 
 | Situation | What happens | What the user gets |
 |---|---|---|
-| The autoencoder rejects the photo | The pipeline stops. No other model runs | A request for a clear photo of a single tomato leaf, the reconstruction error and the reconstruction |
+| The autoencoder rejects the photo, because the error is too high or too low | The pipeline stops. No other model runs | A request for a clear photo of one whole tomato leaf on a plain background, the reconstruction error and the reconstruction |
 | The confidence is too low | Fusion abstains | An "Uncertain" message, a referral to the local extension office, and general care tips |
 | The CNN and NLP models confidently disagree | Fusion abstains and sets `conflict` to `True` | The same as for low confidence |
 
@@ -128,16 +128,16 @@ When fusion abstains, the pipeline gives general tips only. It does not add the 
 - `label` is present even when fusion abstains. Check `abstain` before you show it as a diagnosis.
 - The healthy-leaf `warning` needs at least one trained CycleGAN pair.
 
-With `save=True`, the pipeline writes to `outputs/system/<timestamp>/`. The folder holds `result.json` and one PNG for each image. `result.json` leaves out the images and `probs`. The pipeline returns a rejected photo's result before this step, so it saves nothing for that photo.
+With `save=True`, which is the default, the pipeline writes to `outputs/system/<timestamp>/`. The app uses the default, so it saves every accepted photo's result. The folder holds `result.json` and one PNG for each image. `result.json` leaves out the images and `probs`. The pipeline returns a rejected photo's result before this step, so it saves nothing for that photo.
 
 ## App and care tips
 
-**App.** `app.py` is a Gradio page on top of `pipeline.run`. It takes a photo and an optional description. It contains no model logic.
+**App.** `app.py` is a Gradio page on top of `pipeline.run`. It takes a photo and an optional description. It contains no model logic. If the user adds no photo, the app shows an error message.
 
 | App output | Source |
 |---|---|
 | Request for a clear photo, with the reconstruction error | `usable_leaf`, `recon_error` |
-| Diagnosis and confidence, or the "Uncertain" message | `label`, `confidence`, `abstain` |
+| Diagnosis and confidence, or the "Uncertain" message with a referral to the local extension office | `label`, `confidence`, `abstain` |
 | What the photo says and what the text says | `cnn_label`, `nlp_label` |
 | Reconstruction | `reconstruction` |
 | "AI-generated illustration: healthy target" | `healed` |
@@ -148,6 +148,15 @@ Only the app turns class names into display names. For example, it shows `Tomato
 
 **Care tips.** `src/care_tips.py` holds advice that the team writes by hand from extension-service pages. `TIPS` has one entry for each class, and `GENERAL` applies to every plant. A confident result gets both. An uncertain result gets `GENERAL` only.
 
+## Results and limits
+
+On the 2,748 test pairs, the fused accuracy is 0.942, against 0.934 for the CNN alone. Fusion abstains on 10.2% of the pairs, and its accuracy on the others is 0.978. See [Fusion results](4-fusion.md#results). These scores do not include the autoencoder check.
+
+- **The photos are lab photos.** The CNN gets only 0.482 on garden photos. See [CNN limits](2-cnn.md#limits).
+- **The text is machine-written.** See [NLP limits](3-nlp.md#limits).
+- **The photo check makes mistakes.** It rejects some good close-ups and accepts most dark photos. See [Autoencoder limits](1-autoencoder.md#limits).
+- **The warning image can be weak.** See [CycleGAN limits](5-cyclegan.md#limits).
+
 ## Open decisions
 
-The team has not decided some points yet. See [Open questions](6-open-questions.md). Do not treat any option there as final.
+Every design question now has an answer. [Open questions](6-open-questions.md) keeps the record.

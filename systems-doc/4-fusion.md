@@ -2,13 +2,13 @@
 
 - **Job:** combine the photo and text probabilities into one diagnosis, or abstain.
 - **Owner:** Phakphoom Wongchaiya
-- **Status:** Built, with untuned settings.
+- **Status:** Built. The settings are tuned on validation pairs and scored on test pairs. The record is `notebooks/05_full_system.ipynb`.
 
 **Previous:** [CNN](2-cnn.md) and [NLP](3-nlp.md) | **Next:** [CycleGAN](5-cyclegan.md) | [System overview](0-overview.md) | [Glossary](README.md#glossary)
 
 ## Diagram
 
-Fusion has no model and no layers. The diagram shows its decision steps. The numbers are untuned placeholders.
+Fusion has no model and no layers. The diagram shows its decision steps. The numbers are the tuned settings.
 
 ```mermaid
 flowchart TD
@@ -16,15 +16,15 @@ flowchart TD
     txt[/"p_txt, from the NLP model"/]
     given{"text_given?"}
 
-    avg["Weighted average<br/>0.7 x p_img + 0.3 x p_txt"]
+    avg["Weighted average<br/>0.6 x p_img + 0.4 x p_txt"]
     only["Use p_img alone"]
 
     differ{"Different top classes?"}
-    strong{"Both top probabilities<br/>above 0.5?"}
+    strong{"Both top probabilities<br/>above 0.9?"}
     yesConflict["conflict = True"]
     noConflict["conflict = False"]
 
-    low{"Top probability of probs<br/>below 0.55?"}
+    low{"Top probability of probs<br/>below 0.45?"}
     abstain(["abstain = True"])
     answer(["abstain = False"])
     out[/"FusionResult, to the pipeline"/]
@@ -57,14 +57,14 @@ flowchart TD
 
 `fuse` uses four settings:
 
-| Key in `models/fusion.json` | Placeholder | Meaning |
-|---|---|---|
-| `w_cnn` | 0.7 | Weight of `p_img` |
-| `w_nlp` | 0.3 | Weight of `p_txt` |
-| `min_conf` | 0.55 | Lowest confidence that gives a diagnosis |
-| `disagree_gap` | 0.5 | Limit that both top probabilities must exceed for a conflict |
+| Key in `models/fusion.json` | Tuned value | Placeholder | Meaning |
+|---|---|---|---|
+| `w_cnn` | 0.6 | 0.7 | Weight of `p_img` |
+| `w_nlp` | 0.4 | 0.3 | Weight of `p_txt` |
+| `min_conf` | 0.45 | 0.55 | Lowest confidence that gives a diagnosis |
+| `disagree_gap` | 0.9 | 0.5 | Limit that both top probabilities must exceed for a conflict |
 
-All four values are untuned placeholders. After tuning, the values in `models/fusion.json` replace them.
+`fuse` uses the placeholders only if `models/fusion.json` is missing.
 
 The rules are:
 
@@ -106,9 +106,18 @@ The return value is a dictionary. [`src/contracts.py`](../src/contracts.py) defi
 | File | Written by | Used for |
 |---|---|---|
 | `models/fusion.json` | Phakphoom Wongchaiya | The tuned settings: `w_cnn`, `w_nlp`, `min_conf` and `disagree_gap`, all floats |
-| `notebooks/05_full_system.ipynb` | Everyone | Tuning on validation pairs, and the final evaluation on test pairs |
+| `notebooks/05_full_system.ipynb` | Phakphoom Wongchaiya | Tuning on validation pairs, and the final evaluation on test pairs |
 
 Fusion has no weights file. It writes no files itself. The pipeline saves the result, as the [overview](0-overview.md#final-result-pipelineresult) describes.
+
+### Results
+
+| Pairs | CNN only | NLP only | Fused | Abstain rate | Accuracy when fusion does not abstain |
+|---|---|---|---|---|---|
+| Validation (2,731) | 0.919 | 0.785 | 0.950 | 9.6% | 0.982 |
+| Test (2,748) | 0.934 | 0.745 | 0.942 | 10.2% | 0.978 |
+
+The NLP score is low because about 10% of the descriptions are for a different class on purpose. The scores do not include the autoencoder check.
 
 ### Failure behavior
 
@@ -137,13 +146,14 @@ Run every command from the repo root, with the `plant-doctor` environment active
 python -c "import sys; sys.path.insert(0, 'src'); import numpy as np; from fusion import fuse; a = np.full(10, 0.02, 'float32'); a[1] = 0.82; b = np.full(10, 0.04, 'float32'); b[1] = 0.64; print(fuse(a, b, True))"
 ```
 
-With the placeholder settings, expect a `confidence` of about 0.766, and `False` for `abstain` and `conflict`.
+With the tuned settings, expect a `confidence` of about 0.748, and `False` for `abstain` and `conflict`.
 
 To see the other paths, change one part of the command:
 
-| Change | Expected result with the placeholder settings |
+| Change | Expected result with the tuned settings |
 |---|---|
-| `b[1]` to `b[3]` | `conflict` and `abstain` are `True`. The confidence is about 0.586 |
+| `b[1]` to `b[3]` | The top classes differ, but neither model is above 0.9. `conflict` and `abstain` are `False`, and the confidence is about 0.508 |
+| `b[1]` to `b[3]`, `0.02` and `0.04` to `0.005`, and `0.82` and `0.64` to `0.955` | Both models are above 0.9. `conflict` and `abstain` are `True`, and the confidence is about 0.575 |
 | `True` to `False` | Fusion uses the first vector alone. The confidence is about 0.82, and `nlp_label` is `None` |
 
 ### Test it
@@ -170,35 +180,35 @@ pytest -q tests/test_contracts.py -k pipeline
 Remove-Item Env:PLANT_DOCTOR_MOCK
 ```
 
-The contract test runs the pipeline once with a text. It checks that `label` is in `config.CLASSES` and that `confidence` is from 0 to 1. It does not check `abstain`, `conflict`, the weights or the no-text case.
+The contract test checks that `label` is in `config.CLASSES`, that `confidence` is from 0 to 1, and which images the pipeline returns. `tests/test_pipeline.py` covers the no-text and abstain cases, the tips and the saved files.
 
 ### Tune the weights and abstain limits
 
 Use validation data only. Never use test data to choose a setting.
 
 1. Make sure that the CNN and NLP weights are final.
-2. Measure the accuracy of each model on its own validation split.
-3. Calculate the weights: `w_cnn = acc_cnn / (acc_cnn + acc_nlp)`, and `w_nlp = 1 - w_cnn`.
-4. Pair each validation photo with a validation description of the same class. Include some pairs with different classes, to test the conflict rule.
-5. Run the two models on every pair, and keep the probability vectors.
-6. Try different values of `w_cnn`, `min_conf` and `disagree_gap` on those vectors. Keep `w_nlp` equal to `1 - w_cnn`.
-7. For each setting, record the accuracy, the abstain rate, and the accuracy when fusion does not abstain.
-8. Choose one setting. The rule for choosing between accuracy and abstain rate is TBD.
-9. Save the values in `models/fusion.json`:
+2. Open `notebooks/05_full_system.ipynb`, and run Experiment 2. It does steps 3 to 7.
+3. Give each validation photo a random validation description of the same class. About 10% of the photos get a description of a different class, to test the conflict rule. The seed is `config.SEED`.
+4. Run the two models on every pair, and keep the probability vectors.
+5. Try every combination of these values. `w_nlp` is always `1 - w_cnn`.
+
+   | Setting | From | To | Step |
+   |---|---|---|---|
+   | `w_cnn` | 0.50 | 0.95 | 0.05 |
+   | `min_conf` | 0.30 | 0.90 | 0.05 |
+   | `disagree_gap` | 0.30 | 0.90 | 0.10 |
+
+6. Keep the settings that abstain on at most 10% of the pairs. From those, choose the one with the best accuracy when fusion does not abstain.
+7. Save the values in `models/fusion.json`. The current file is:
 
    ```json
-   {"w_cnn": 0.7, "w_nlp": 0.3, "min_conf": 0.55, "disagree_gap": 0.5}
+   {"w_cnn": 0.6, "w_nlp": 0.4, "min_conf": 0.45, "disagree_gap": 0.9}
    ```
 
-   These numbers are the placeholders. Replace them with your values.
-10. Restart any running app or notebook, so that it uses the new values.
-11. Run the pipeline test.
-12. Evaluate the chosen setting on the test pairs, and do not change it afterwards.
-13. State the chosen values in `REPORT.md`.
-
-For the test pairs, each CNN test photo gets a random NLP test description of the same class. For 10% of the photos, the description comes from a different class. The report compares CNN only, NLP only and fused accuracy. It also gives the abstain rate and the accuracy when fusion does not abstain.
-
-The team has not confirmed how to build the validation pairs, or the order of steps 3 to 6. Treat those steps as a proposal.
+8. Restart any running app or notebook, so that it uses the new values.
+9. Run the pipeline test.
+10. Evaluate the chosen setting on the test pairs, and do not change it afterwards. The test pairs are made in the same way, from the `test` splits.
+11. State the chosen values in `REPORT.md` and on this page.
 
 Tune again when the CNN or NLP weights change.
 
@@ -207,16 +217,18 @@ Tune again when the CNN or NLP weights change.
 ### Why this design
 
 - **Combine probabilities, not labels.** The full vectors show how sure each model is. Two labels alone cannot show that.
-- **A weighted average.** It is simple to explain and has few settings to tune. The more accurate model on validation data gets the larger weight.
+- **A weighted average.** It is simple to explain and has few settings to tune. The validation pairs decide the weights. The CNN is more accurate, and it got the larger weight.
 - **Ignore `p_txt` when there is no text.** The NLP model returns 0.1 for every class. An average with that vector would lower the confidence for no reason.
 - **Abstain on low confidence.** A wrong diagnosis can lead to the wrong treatment. An uncertain result sends the user to the local extension office.
-- **Abstain on a confident conflict.** The average can hide a disagreement. In the example above, the photo says Early blight and the text says Leaf Mold. The fused confidence is about 0.586, so the low-confidence rule alone would let it pass.
+- **Abstain on a confident conflict.** The average can hide a disagreement. In one validation pair, the photo says Early blight and the text says Target spot, and both models are above 0.9. The fused confidence is 0.56, so the low-confidence rule alone would let it pass. This rule caught 68 of the 2,731 validation pairs.
 - **Separate `abstain` and `conflict` flags.** `conflict` shows that the models disagree, and `abstain` shows whether to give a diagnosis.
 
 ### Limits
 
-- **The settings are placeholders.** The weights and limits are not tuned or measured yet.
-- **Text can turn a diagnosis into an abstention.** With the placeholder settings, a photo probability of 0.75 passes alone. If the text gives that class 0, the fused value is 0.525 and fusion abstains.
+- **Some confident answers are wrong.** 45 of the 2,731 validation pairs get a wrong diagnosis without an abstention.
+- **Text helps only a little on test data.** It adds 0.031 to the accuracy on validation pairs, but only 0.008 on test pairs.
+- **The test abstain rate is just above the target.** It is 10.2%, and the limit for tuning was 10%.
+- **Text can turn a diagnosis into an abstention.** With the tuned settings, a photo probability of 0.70 passes alone. If the text gives that class 0, the fused value is 0.42 and fusion abstains.
 - **Confidence is not proof.** Both models can be wrong about the same class with high probabilities. Fusion cannot detect this.
 - **The weights are the same for every class.** Fusion does not know that one model may be better at some diseases than the other.
 - **Text validation data is small and machine-written.** The NLP `val` split is 77 held-out GPT prompts and AI paraphrases, not human text. Pairs built from it are likely cleaner than real use. See [NLP evaluation split](3-nlp.md#evaluation-split).
