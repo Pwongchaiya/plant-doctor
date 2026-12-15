@@ -100,7 +100,7 @@ We picked MobileNetV2 because users take photos in gardens. The garden gain is a
 - `fusion.fuse` takes this vector (`src/pipeline.py:70`). With no symptom text, the CNN vector is the final result.
 - With text, `fuse` takes the weighted average with the NLP vector, `w_cnn × p_img + w_nlp × p_txt` (`src/fusion.py:28`).
 - `fuse` abstains when the top probability is below `min_conf`, or when both models pass `disagree_gap` but pick different classes (`src/fusion.py:31-44`).
-- `models/fusion.json` does not exist yet, so `fuse` uses the untuned values: `w_cnn` 0.7, `w_nlp` 0.3, `min_conf` 0.55, `disagree_gap` 0.5 (`src/fusion.py:12`).
+- `models/fusion.json` holds the tuned values: `w_cnn` 0.6, `w_nlp` 0.4, `min_conf` 0.45, `disagree_gap` 0.9. See [Full system](#full-system).
 
 ### NLP
 
@@ -146,7 +146,7 @@ We picked MobileNetV2 because users take photos in gardens. The garden gain is a
 **Output and downstream dependencies**
 
 - Output: a `(10,)` float32 vector that sums to 1, in `config.CLASSES` order. Empty text returns 0.1 for every class without loading the model.
-- `fusion.fuse` combines it with the CNN vector when text is given (`src/fusion.py:28`). The fusion weights are placeholders and must be retuned on val data now that a real NLP model exists.
+- `fusion.fuse` combines it with the CNN vector when text is given (`src/fusion.py:28`). The fusion weights are tuned on val data. See [Full system](#full-system).
 
 **Limitations.** No human-written test text. Small test set (5 to 10 sentences per class). Labels are not expert-verified. Three classes have no PlantWild text. Misspelled or unseen words become one "unknown" token. The model never abstains.
 
@@ -156,16 +156,86 @@ We picked MobileNetV2 because users take photos in gardens. The garden gain is a
 
 ### Full system
 
+**Overview.** The full system runs the autoencoder check, the CNN, the NLP model, fusion, the care tips and the CycleGAN in one call. `app.py` shows the result. `notebooks/05_full_system.ipynb` has the full record.
+
+**Data.** No photo has its own description, so we made pairs. Each photo gets a random description of the same disease. About 10% of the photos get a description of a different disease, to test the refusal rule.
+
+**Tuned settings.** We chose the settings on val pairs only. The rule was the best accuracy on answered pairs, with at most 10% refusals.
+
+| Setting | Before | Tuned |
+|---|---|---|
+| CNN weight / NLP weight | 0.7 / 0.3 | 0.6 / 0.4 |
+| Lowest confidence to answer (`min_conf`) | 0.55 | 0.45 |
+| Disagreement limit (`disagree_gap`) | 0.5 | 0.9 |
+| Refusals on val | 27.1% | 9.6% |
+
+**Results**
+
+| Pairs | CNN only | NLP only | Fused | Refusals | Accuracy when it answers |
+|---|---|---|---|---|---|
+| Val (2,731) | 0.919 | 0.785 | 0.950 | 9.6% | 0.982 |
+| Test (2,748) | 0.934 | 0.745 | 0.942 | 10.2% | 0.978 |
+
+NLP only is low because about 10% of the descriptions are for a different disease.
+
+**The app**
+
+![Plant Doctor app: an Early blight leaf with the diagnosis, the care tips and two AI-generated images](outputs/system/app_early_blight.png)
+
+The photo model says Early blight and the text model says Late blight. The text "dark spot on the bottom center left of the leaf's rib" gives a position but few symptoms. Fusion keeps the correct diagnosis with 56% confidence. Without text, the same photo gets 76%. The two lower images are AI-generated illustrations, not forecasts.
+
+**Findings**
+
+- Text adds 0.031 on val but only 0.008 on test. The CNN does most of the work.
+- The system still gives a confident wrong answer for 45 of the 2,731 val pairs.
+- A low limit in the autoencoder check now rejects many blurred photos. It misses most dark photos.
+
+**Limitations.** The pairs are artificial, and there are only 77 descriptions in each split. All text is machine-written and all photos are lab photos, so real use will probably score lower. The scores do not include the autoencoder check.
+
 ## Reflection
 
 ### 1. How the models form one application
 
+Plant Doctor works like a team of specialists. First, the autoencoder checks if the photo looks like a usable leaf. If not, the system stops and asks for another photo. Next, the CNN studies the photo and the NLP model reads the symptoms that the user typed. Each one gives a score to the same 10 classes. Fusion combines the scores, with 60% for the photo and 40% for the text. If the result is too uncertain, the system does not name a disease.
+
+When the system is confident, it adds care tips. For Early blight, the CycleGAN also makes two pictures: a healthy version of the leaf, and a version with signs of the disease. No single model could do all of this alone.
+
 ### 2. Integration challenges
+
+Four people built the models separately, so the parts had to fit together.
+
+- **Shared rules:** every model had to use the same class order, image size and data types. We wrote these rules down and tested each model against them.
+- **Parts finished at different times:** the pipeline needed the CycleGAN before it was ready. We made the pipeline skip the images for a while, then connected the real model later.
+- **Fusion settings:** our first settings were guesses, and the system refused to answer 27.1% of the validation pairs. After tuning, this fell to 9.6%.
+- **The input check:** blurred photos passed because they were easy for the autoencoder to rebuild. We added a lower limit, which now stops many of them. The check can still reject a good photo that does not look like our lab photos.
 
 ### 3. How the user interacts
 
+The user opens a web page made with Gradio, uploads a photo of one tomato leaf and can type the symptoms. After they click Submit, the app shows the diagnosis, the confidence, what each model said and the care tips. For Early blight, it also shows two pictures that are clearly labeled as AI-generated.
+
+The user can get three main types of answer: a diagnosis, an "uncertain" message or a request for a better photo. For example, we uploaded an Early blight leaf and typed a description that the text model read as Late blight. The app still gave the correct answer, but its confidence fell from 76% to 56%. The pipeline can also run from the command line.
+
 ### 4. Best-performing component and why
 
+The CNN was our best classifier. It got 93.4% of the lab test photos right, while the NLP model got 79.2% of its test descriptions right. Fusion raised the photo score only a little, to 94.2%, so the CNN does most of the work.
+
+There are three likely reasons:
+
+- The CNN had 12,681 lab training photos, but the NLP model had only 386 training descriptions.
+- The CNN also started from a model that had already learned from many other images.
+- The lab photos are easy because each one shows a single leaf on a plain background.
+
+On real garden photos, the CNN got only 48.2% right. It is our best component, but it is not ready to replace an expert.
+
 ### 5. Limitations and improvements
+
+- **The input check rejects some good leaf photos.** The autoencoder learned only lab photos: one whole leaf on a plain background. In one test, a sharp close up of a spotted leaf on a blue background got an error of 0.032. The limit is 0.009, so the system rejected it. The CNN alone named it Early blight with 0.75 confidence. A higher limit is not a fix, because non-leaf photos have an average error of 0.015 and would pass too. The improvement is to train the autoencoder on garden photos as well.
+- **The system is weak on garden photos.** The CNN gets 0.934 on lab photos but only 0.482 on garden photos. The improvement is to collect more garden photos for all 10 classes.
+- **The same leaf may be in training and test.** 4,503 of the 18,160 PlantVillage photos have no leaf information, including all 373 Mosaic virus photos. We treated each one as a separate leaf, so the lab scores may be slightly too high. The improvement is to use photos with known leaf IDs, or to group similar photos before the split.
+- **All symptom text is machine-written.** There are only 77 test descriptions. The improvement is to collect descriptions from gardeners and have a plant expert check the labels.
+- **Some confident answers are wrong.** 45 of the 2,731 val pairs get a confident wrong diagnosis. The improvement is to show the top two diseases when their scores are close.
+- **The text model is sensitive to wording.** In one test, we added "leaf edges are brown and dry" to a description of ringed spots. The answer changed from Early blight to Late blight. The improvement is to train on more varied text.
+- **The CycleGAN covers only Early blight.** Other diseases get no images, and the warning image sometimes shows little disease. The improvement is to train one pair of generators for each disease, starting with Late blight.
+- **Dark photos pass the input check.** We darkened 200 val photos strongly, and the low limit rejected about 3% of them. The improvement is a simple brightness check before the autoencoder.
 
 ### 6. Ethics: risks, misuse, safeguards
