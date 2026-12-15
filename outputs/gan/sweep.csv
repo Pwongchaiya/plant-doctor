@@ -1,0 +1,6 @@
+name,changes,filters,residual_blocks,learning_rate,lambda_cycle,lambda_identity,epochs,minutes,G_loss,F_loss,cycle_loss,D_healthy_acc,D_diseased_acc,val_healed_as_healthy,val_healed_still_early_blight,val_cycle_error,val_change
+baseline,none,64,6,0.0002,10.0,0.5,10,15.5,2.5344,2.9529,0.195,0.5254,0.6055,0.9053,0.0,0.0487,0.106
+identity_0,lambda_identity=0.0,64,6,0.0002,10.0,0.0,10,15.2,3.9747,3.4745,0.3353,0.9746,0.4707,0.6923,0.0,0.0539,0.1186
+cycle_5,lambda_cycle=5.0,64,6,0.0002,5.0,0.5,10,15.5,2.0569,2.3071,0.2395,0.8945,0.5371,0.9645,0.0,0.0513,0.1005
+filters_32,filters=32,32,6,0.0002,10.0,0.5,10,7.2,3.2279,3.4311,0.2435,0.5801,0.5117,0.7101,0.0,0.0478,0.1013
+lr_1e-4,learning_rate=0.0001,64,6,0.0001,10.0,0.5,10,15.6,2.7916,2.5143,0.1711,0.9844,0.9668,0.8817,0.0,0.0472,0.1041

@@ -1,0 +1,4 @@
+images,healthy,early_blight
+real Early blight test photos,0.0,0.8487
+"healed, raw generator output",0.9868,0.0
+"healed, median filtered (app)",0.7895,0.0
