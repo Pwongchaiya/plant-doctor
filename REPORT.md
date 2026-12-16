@@ -152,6 +152,85 @@ We picked MobileNetV2 because users take photos in gardens. The garden gain is a
 
 ### CycleGAN
 
+**Overview.** The CycleGAN draws two pictures after a confident diagnosis of if the user's leaf healed (generator G, Early blight to healthy), and a leaf with the disease (generator F, healthy to Early blight). We have no photos of one leaf both sick and healthy, so the model learns from two unpaired sets of photos. We trained it for Early blight only. We ran a baseline, a 4-run sweep, one final training run and one test evaluation. `notebooks/03_gan.ipynb` has the full record.
+
+**Data**
+
+| Set | Early blight | Healthy | Used for |
+|---|---|---|---|
+| Train | 679 | 1,077 | Training |
+| Val | 169 | 281 | Model choice, sample grids |
+| Test | 152 | 233 | Test score (Early blight photos only) |
+
+- The photos are the PlantVillage splits the CNN uses, grouped by `leaf_id`, so no test leaf was seen in training.
+- The two sets are shuffled separately and zipped into random pairs. An epoch ends when the Early blight photos run out (679 steps).
+- Training photos are resized to 142×142, randomly cropped to 128×128 and randomly flipped. This is the CycleGAN paper's recipe, scaled to our image size.
+
+**How we score it.** There is no correct healed image to compare with, so the shipped CNN is the base of it. On each val or test Early blight photo we measure:
+
+- **Healthy rate:** the share of healed photos the CNN calls healthy. On real Early blight val photos it is 0.006, and on real healthy val photos 0.993.
+- **Still Early blight:** the share of healed photos the CNN still calls Early blight.
+- **Cycle error:** the mean absolute pixel difference between F(G(x)) and x, on a 0 to 1 scale. Low means G kept the leaf.
+- **Change:** the mean absolute pixel difference between G(x) and x. It shows how much G repaints.
+
+**Experiments** (val, 10 epochs per run, Colab T4 GPU)
+
+| Run | Change from baseline | Healthy rate | Cycle error | Change | Minutes |
+|---|---|---|---|---|---|
+| Baseline | none | 0.905 | 0.049 | 0.106 | 15.5 |
+| `cycle_5` | Cycle weight 10 → 5 | 0.965 | 0.051 | 0.101 | 15.5 |
+| `lr_1e-4` | Learning rate 2e-4 → 1e-4 | 0.882 | 0.047 | 0.104 | 15.6 |
+| `filters_32` | 64 → 32 base filters | 0.710 | 0.048 | 0.101 | 7.2 |
+| `identity_0` | Identity weight 0.5 → 0 | 0.692 | 0.054 | 0.119 | 15.2 |
+| **Final** | Baseline, 40 epochs | **0.988** | **0.036** | 0.098 | 58.6 |
+
+- No run left any val photo classified as Early blight.
+- `cycle_5` scored highest, but its sample grids looked the worst. A lower cycle weight lets G repaint more, which fools the CNN without looking right. We chose on the grids first and the healthy rate second, so we kept the baseline.
+- Removing the identity loss gave the lowest healthy rate and the largest change.
+- Halving the filters halved the training time but cost about 0.2 of healthy rate.
+- A fifth run, resize upsampling instead of transposed convolutions, is in the code (`upsample="resize"`) but was not trained, because we had no GPU time left.
+
+**Final model.** Both generators are ResNet-style. A 7×7 convolution, two stride-2 convolutions (128 to 32 pixels), 6 residual blocks, two transposed convolutions back to 128 pixels, and a tanh output. They use instance normalization and reflection padding. There are 7,841,411 parameters per generator. The two PatchGAN discriminators (2,765,633 parameters each) give a 16×16 grid of real/fake scores. Training uses least-squares adversarial loss, cycle weight 10 and identity weight 5 (0.5 × 10). Each of the four networks has its own Adam optimizer (2e-4, beta_1 0.5) and batch size is 1. The learning rate is constant for 20 epochs, then falls linearly to 0 at epoch 40. Only G and F ship (`models/gan/early_blight/G.keras` and `F.keras`, about 32 MB each).
+
+**Grain and the median filter.** G's raw output has about 2.3 times the high-frequency noise of real photos. The grain is in every sweep run and every saved epoch. CycleGAN is known to hide information about the input in near-invisible patterns, so that F can rebuild the original lesions and pass the cycle loss (Chu et al., 2017). `heal` therefore applies a 3×3 median filter before returning. `heal(..., smoothed=False)` gives the raw output.
+
+**Test results** (152 held-out Early blight photos, scored by the shipped CNN)
+
+| Images | Healthy | Early blight |
+|---|---|---|
+| Real test photos | 0.000 | 0.849 |
+| Healed, raw generator output | 0.987 | 0.000 |
+| Healed, median filtered (what the app shows) | 0.789 (120 of 152) | 0.000 |
+
+![Test photo, its filtered healed image, and show_disease of the healed image](outputs/gan/test_example.png)
+
+- The CNN classified no healed image as Early blight, raw or filtered.
+- The 32 filtered images not called healthy were labelled Target spot (15), Bacterial spot (6), Mosaic virus (4), Septoria (2), Spider mites (2), Late blight (2) and Leaf mold (1). The filter removes the grain but leaves faint lesion traces on heavily damaged leaves, which the CNN reads as other spot diseases.
+- These numbers come from a CPU run (`outputs/gan/healed_test_scores.csv`). The Colab GPU run gave 0.993 raw and 0.855 for the real photos, about one photo different.
+- The warning image (F) adds only faint dark spots. It is weaker than the healed image.
+
+**Findings**
+
+- G removes Early blight in the CNN's view: from 0.000 healthy on real test photos to 0.987 after healing.
+- The cycle loss keeps the leaf's shape. Val cycle error fell from 0.049 at 10 epochs to 0.036 at 40.
+- The healthy rate alone can mislead. The run that scored highest (`cycle_5`) had the worst images.
+- The median filter trades CNN score (0.987 to 0.789) for an image without grain. We chose the cleaner image for users.
+
+**Input and upstream dependencies**
+
+- Input: one uint8 RGB photo `(H, W, 3)`, or a file path. `preprocess.load_image` resizes it to 128×128 without cropping, then `preprocess.to_gan_range` scales it to [−1, 1].
+- The GAN runs only when the AE accepts the photo and `fusion.fuse` gives a label without abstaining (`src/pipeline.py:72-76`).
+- It uses `config.GAN_DISEASES`, `config.GAN_SIZE` and `config.MODEL_DIR`. The shipped CNN is used only to score the GAN in the notebook, not at run time.
+- Training uses the split CSVs from `src/make_splits.py`.
+
+**Output and downstream dependencies**
+
+- `heal(image, disease)` and `show_disease(image, disease)` return a `(128, 128, 3)` uint8 image. `available_diseases()` returns the names in `config.GAN_DISEASES` that have a `G.keras` file.
+- `pipeline.make_images` calls them (`src/pipeline.py:28-36`). For Early blight it returns `healed` and `warning` (F applied to the healed image). For a healthy leaf it returns `warning` only. For any other label it returns nothing, and the app shows no GAN images.
+- `tests/test_contracts.py::test_gan` checks the output shape and type, and that `show_disease` accepts `heal`'s output.
+
+**Limitations.** Only Early blight has a GAN so each disease needs its own pair of generators and about an hour of GPU time. The sweep ran 10 epochs per setting and was scored on val only. The CNN is an imperfect judge (0.849 Early blight recall on real test photos), and "called healthy" does not mean "looks healthy" (see `cycle_5`). The median filter lowers the CNN healthy rate to 0.789. The warning image is faint. Photos are resized to a square without cropping, so wide photos are squashed. All photos are lab photos, and the model was not tested on garden photos. The images are illustrations, not predictions of how a real leaf will recover. This probably results in the subpar performance in testing, can be improved upon with more time.
+
 ### Autoencoder
 
 ### Full system
