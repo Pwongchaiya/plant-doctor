@@ -10,6 +10,16 @@ Log every prompt: tool, purpose, prompt summary, what was kept, what was changed
 
 ## Phakphoom Wongchaiya (CNN)
 
+| Tool | Purpose | Prompt summary | Kept | Changed or verified |
+|---|---|---|---|---|
+| Claude Code | Data scripts | Guide me through the download and split scripts | `download_data.py`, `make_splits.py` | Checked that no `leaf_id` is in two splits |
+| Claude Code | Care tips | I used AI to find tips for each class in university extension sources and to write them in short form | `care_tips.py` | The README lists the sources. Not every tip is checked against its source page |
+| Claude Code | System docs and site | Write the design pages and publish them on GitHub Pages | `systems-doc/`, `pages.yml` | Fixed old settings and false claims. A script checks the links |
+| Claude Code, Gemini | First HTML pages | Build one page for engineers and one story page. Ask Gemini for a critique | First walkthrough and story page | Replaced both pages later. Gemini found 15 problems |
+| Claude Code | Technical walkthrough | Redesign the page for engineers. Use a different agent for the audit | `technical-walkthrough.html` | I approved the plan. Fixed 7 audit findings |
+| Claude Code | Product story | Build a story page that scrolls sideways, with drawn tomato leaves and animation. Use separate agents to plan, build and audit | `product-story.html` | I rejected the vertical version, and I approved the leaves, the movement and the plan. Two audits led to 15 fixes. Phones, Safari and Firefox are not tested |
+
+
 ## Daniel Rice (NLP)
 
 | Tool | Purpose | Prompt summary | Kept | Changed or verified |

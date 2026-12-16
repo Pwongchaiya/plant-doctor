@@ -1,0 +1,11 @@
+{
+  "usable_leaf": true,
+  "recon_error": 0.0015181836900655793,
+  "label": "Tomato___Early_blight",
+  "confidence": 0.5614690780639648,
+  "abstain": false,
+  "conflict": false,
+  "cnn_label": "Tomato___Early_blight",
+  "nlp_label": "Tomato___Late_blight",
+  "tips": "Remove infected lower leaves, and mulch to stop soil from splashing onto the plant. Give plants full sun (6-8 hours a day) and space caged plants 45-60 cm apart. Water the soil at the base in the morning, and keep the leaves dry."
+}

@@ -2,7 +2,7 @@
 
 Plant Doctor diagnoses tomato leaf disease from a photo and an optional typed description of the symptoms. It then shows an AI-generated "healed" version of the leaf, the warning signs to watch for, and care tips.
 
-**Status:** the data splits, fusion, care tips and pipeline are built. The four models and the app are not, so the pipeline runs only with mock models.
+**Status:** built. All four models are trained, and their weights are in `models/`. The pipeline and the app run end to end. The healed and warning images cover Early blight only.
 
 ## How it works
 
@@ -14,7 +14,7 @@ Plant Doctor diagnoses tomato leaf disease from a photo and an optional typed de
 | 4. Combine both, or abstain if the result is uncertain | `src/fusion.py` | Weighted average | Phakphoom Wongchaiya |
 | 5. Show the healed leaf and warning signs | `src/gan_model.py` | CycleGAN | Daniel Merced |
 
-`src/pipeline.py` runs the steps in order, and `app.py` will put a Gradio interface on top.
+`src/pipeline.py` runs the steps in order, and `app.py` puts a Gradio interface on top.
 
 For the design of each part, see the [system docs](systems-doc/README.md), or read them on the [docs site](https://pwongchaiya.github.io/plant-doctor/).
 
@@ -31,12 +31,12 @@ pytest -q tests/test_preprocess.py
 
 Run all commands from the repo root.
 
-## Build your part
+## Change a part
 
 1. Read `src/config.py` and `src/contracts.py`. Import from them instead of redefining labels, sizes or types.
-2. Implement your module in `src/`. Its docstring names the functions it must expose.
-3. Use `src/mocks.py` to stand in for models that are not ready.
-4. Before you merge, run your contract test. It fails until your module is implemented.
+2. Keep the functions that the module's docstring names, because the pipeline calls them.
+3. Use `src/mocks.py` to run the pipeline without the models.
+4. Before you merge, run your contract test.
 
    ```bash
    pytest -q tests/test_contracts.py -k cnn   # or nlp, ae, gan, pipeline
@@ -51,10 +51,10 @@ Downloaded image datasets and GloVe vectors are not committed.
 | Data | Used for | Source | Location |
 |---|---|---|---|
 | PlantVillage (color) | CNN, autoencoder, CycleGAN | Hugging Face `mohanty/PlantVillage` | `data/raw/plantvillage/` |
-| PlantWild prompts | Text training | Hugging Face `Voxel51/PlantWild` | `data/raw/text/` |
-| Team-written descriptions | Text validation and test | Written by the team | `data/raw/text/` |
-| PlantDoc | Field-photo test | [pratikkayal/PlantDoc-Dataset](https://github.com/pratikkayal/PlantDoc-Dataset) | `data/raw/plantdoc/` |
-| GloVe 6B, 100-d | Text embeddings | Stanford NLP | `data/raw/glove.6B.100d.txt` |
+| PlantWild prompts | Text training, validation and test | Hugging Face `Voxel51/PlantWild` | `data/raw/text/` |
+| AI-written paraphrases | Text training, validation and test | Written with Claude | `data/raw/text/` |
+| PlantDoc | CNN training and garden-photo test | [pratikkayal/PlantDoc-Dataset](https://github.com/pratikkayal/PlantDoc-Dataset) | `data/raw/plantdoc/` |
+| GloVe 6B, 100-d | Text experiments only. The final model does not use it | Stanford NLP | `data/raw/glove.6B.100d.txt` |
 
 To get the PlantVillage photos, do one of these:
 
@@ -65,20 +65,25 @@ The image splits are already in `data/processed/` as `train.csv`, `val.csv` and 
 
 ## Running the system
 
-You can try the pipeline now with mock models. The diagnosis is random:
+Start the app, then open the address that it prints:
+
+```bash
+python app.py
+```
+
+Or diagnose one photo from the command line:
+
+```bash
+python src/pipeline.py --image leaf.jpg --text "brown rings on lower leaves"
+```
+
+To test the pipeline without the models, use the mocks. The diagnosis is then random:
 
 ```bash
 PLANT_DOCTOR_MOCK=1 python src/pipeline.py --image leaf.jpg --text "brown rings on lower leaves"
 ```
 
 In PowerShell, run `$env:PLANT_DOCTOR_MOCK = "1"` first, and leave out the prefix.
-
-These commands will work once the four models and the app are implemented:
-
-```bash
-python src/pipeline.py --image leaf.jpg --text "brown rings on lower leaves"
-python app.py
-```
 
 ## Care tip sources
 
@@ -104,7 +109,7 @@ notebooks/     one notebook per model, plus the full system
 outputs/       metrics, plots and saved results
 src/           shared contract, model modules and pipeline
 systems-doc/   system documentation
-tests/         contract, preprocessing, fusion and pipeline tests
+tests/         contract, preprocessing, fusion, pipeline and app tests
 REPORT.md      project report
 AI_usage.md    log of AI prompts
 ```

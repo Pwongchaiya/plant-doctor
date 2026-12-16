@@ -2,13 +2,13 @@
 
 - **Job:** turn a leaf photo into an illustration of the same leaf, either healed or diseased.
 - **Owner:** Daniel Merced.
-- **Status:** Planned. `src/gan_model.py` is a stub, so the commands on this page work only after it is implemented.
+- **Status:** Built, and trained for Early blight only. The experiments are in `notebooks/03_gan.ipynb`.
 
 **Previous:** [Fusion](4-fusion.md) | [System overview](0-overview.md) | [Glossary](README.md#glossary) | **Offline scoring:** [CNN](2-cnn.md)
 
 ## Diagram
 
-Each disease has two generators, `G` and `F`. They have the same layers but different weights. The diagram shows one call to `heal` or `show_disease`, with the default settings.
+Each disease has two generators, `G` and `F`. They have the same layers but different weights. The diagram shows one call to `heal` or `show_disease`. Reflection padding comes before each 7x7 convolution and each convolution in a residual block.
 
 ```mermaid
 flowchart TD
@@ -30,6 +30,7 @@ flowchart TD
 
     back["Remove batch dimension<br/>from_gan_range"]
     u8["Multiply by 255<br/>convert to uint8"]
+    median["heal only: 3x3 median filter"]
     out[/"Healed or warning image, to the app"/]
 
     photo -- "(H, W, 3) uint8, 0-255<br/>or file path" --> load
@@ -45,7 +46,9 @@ flowchart TD
     u2 -- "(1, 128, 128, 64) float32, 0 or more" --> last
     last -- "(1, 128, 128, 3) float32, -1 to 1" --> back
     back -- "(128, 128, 3) float32, 0 to 1" --> u8
-    u8 -- "(128, 128, 3) uint8, 0-255" --> out
+    u8 -- "heal: (128, 128, 3) uint8, 0-255" --> median
+    median -- "(128, 128, 3) uint8, 0-255" --> out
+    u8 -- "show_disease: (128, 128, 3) uint8, 0-255" --> out
 ```
 
 The pipeline gives each function a different image:
@@ -64,11 +67,12 @@ The pipeline gives each function a different image:
 
 | Function | Generator | Returns |
 |---|---|---|
-| `heal(img, disease) -> np.ndarray` | `G`, diseased to healthy | The leaf without the disease |
-| `show_disease(img, disease) -> np.ndarray` | `F`, healthy to diseased | The leaf with signs of the disease |
+| `heal(image, disease, smoothed=True) -> np.ndarray` | `G`, diseased to healthy | The leaf without the disease |
+| `show_disease(image, disease) -> np.ndarray` | `F`, healthy to diseased | The leaf with signs of the disease |
 | `available_diseases() -> list[str]` | None | The diseases that the pipeline can illustrate, in `config.GAN_DISEASES` order |
 
 - `disease` defaults to `"Tomato___Early_blight"`.
+- `smoothed=True` applies a 3x3 median filter, because `G` adds a fine grain. `smoothed=False` returns the raw generator output.
 - The first call for a disease loads the generator that it needs. Later calls in the same process reuse it.
 - `available_diseases` returns the names in `config.GAN_DISEASES` that have a `G.keras` file. It does not check for `F.keras`.
 
@@ -76,8 +80,8 @@ The pipeline gives each function a different image:
 
 | Payload | Shape | Type | Values |
 |---|---|---|---|
-| `img` (array) | `(H, W, 3)`, any height and width | uint8 | 0-255, RGB |
-| `img` (path) | - | `str` or path object | An image file that Pillow can open |
+| `image` (array) | `(H, W, 3)`, any height and width | uint8 | 0-255, RGB |
+| `image` (path) | - | `str` or path object | An image file that Pillow can open |
 | `disease` | - | `str` | A full class name that is in `available_diseases()` |
 | Generator input | `(1, 128, 128, 3)` | float32 | -1 to 1 |
 | Generator output | `(1, 128, 128, 3)` | float32 | -1 to 1 |
@@ -95,12 +99,13 @@ The pipeline gives each function a different image:
 | `data/processed/{train,val,test}.csv` | `src/make_splits.py` | Training and evaluation. [CNN](2-cnn.md#files) describes the columns |
 | `models/gan/<disease_slug>/G.keras` | Daniel Merced | The weights for `heal`. Input and output `(None, 128, 128, 3)`, -1 to 1 |
 | `models/gan/<disease_slug>/F.keras` | Daniel Merced | The weights for `show_disease`. Same shapes and range |
-| `outputs/gan/loss.csv` | Daniel Merced | One row for each epoch: losses and discriminator accuracy |
+| `outputs/gan/loss.csv` | Daniel Merced | One row for each epoch: losses, discriminator accuracy, learning rate and time. The losses and accuracies look like values from the last step of each epoch, not averages |
 | `outputs/gan/grid_epoch_NNN.png` | Daniel Merced | Sample images, saved at epoch 1 and every 5 epochs |
-| `outputs/gan/sweep.csv` | Daniel Merced | One row for each experiment |
-| `outputs/gan/healed_test/*.png` | Daniel Merced | Output of `heal` on the Early blight `test` photos, for offline scoring by the CNN. Size 128 x 128, uint8 |
+| `outputs/gan/sweep.csv` | Daniel Merced | One row for each of the 5 experiments. The sample images are in `outputs/gan/sweep/` |
+| `outputs/gan/healed_test/*.png` | Daniel Merced | Output of `heal` on the Early blight `test` photos, for offline scoring by the CNN. 152 images, 128 x 128, uint8 |
+| `outputs/gan/healed_test_scores.csv` | Daniel Merced | What the CNN says about the test photos before and after `heal` |
 
-`outputs/gan/` also holds the loss and accuracy curves and a text dump of `model.summary()`. Their file names are TBD.
+`outputs/gan/` also holds `loss_curves.png`, `model_summary.txt` and `test_example.png`.
 
 `<disease_slug>` is the part of the class name after `___`, in lower case. Nothing else changes, so a space stays a space:
 
@@ -109,6 +114,45 @@ The pipeline gives each function a different image:
 | `Tomato___Early_blight` | `early_blight` |
 | `Tomato___Tomato_mosaic_virus` | `tomato_mosaic_virus` |
 | `Tomato___Spider_mites Two-spotted_spider_mite` | `spider_mites two-spotted_spider_mite` |
+
+### Training setup
+
+| Setting | Value |
+|---|---|
+| Photos, Early blight / healthy | `train` 679 / 1,077, `val` 169 / 281, `test` 152 / 233 |
+| Generators | 64 filters, 6 residual blocks, 7,841,411 parameters each |
+| Discriminators | Two, one for healthy and one for diseased photos. Each scores a 16 x 16 grid of patches. 2,765,633 parameters each. They are not saved |
+| Adversarial loss | Least squares. The discriminator loss is halved |
+| Cycle loss | Mean absolute error, weight 10 |
+| Identity loss | Mean absolute error, weight 5. It tells a generator not to change a photo that is already in its target set |
+| Training | 40 epochs of 679 steps, batch 1, Adam 2e-4 with beta_1 0.5. The learning rate falls from epoch 21. 58.6 minutes |
+| Augmentation | Resize to 142 x 142, random 128 x 128 crop, random left-right flip |
+
+An epoch ends when the smaller set of photos runs out.
+
+### Results
+
+The [CNN](2-cnn.md) scored the 152 Early blight `test` photos (`outputs/gan/healed_test_scores.csv`):
+
+| Images | CNN says healthy | CNN says Early blight |
+|---|---|---|
+| Original photos | 0% | 84.9% |
+| Raw output of `G` | 98.7% | 0% |
+| Output of `heal`, which the app shows | 78.9% | 0% |
+
+On `val`, the final model has a cycle error of 0.036.
+
+The sweep trained 5 settings for 10 epochs each. The table gives the share of healed `val` images that the CNN calls healthy:
+
+| Run | CNN says healthy |
+|---|---|
+| Baseline | 90.5% |
+| No identity loss | 69.2% |
+| Cycle weight 5 | 96.4% |
+| 32 filters | 71.0% |
+| Learning rate 1e-4 | 88.2% |
+
+The final model uses the baseline settings. The notebook does not record why it does not use cycle weight 5, which scored higher.
 
 ### Failure behavior
 
@@ -130,7 +174,7 @@ Run every command from the repo root, with the `plant-doctor` environment active
 
 ### Run it alone
 
-1. Put the weights in `models/gan/early_blight/G.keras` and `models/gan/early_blight/F.keras`.
+1. The weights are in the repo, in `models/gan/early_blight/`.
 2. Replace `leaf.jpg` with a photo of a leaf with Early blight, then run:
 
    ```bash
@@ -171,7 +215,7 @@ A new disease needs trained weights and an entry in `config.py`. With only one o
 - **Unpaired training.** No one has photos of the same leaf both diseased and healthy. A CycleGAN learns from two separate sets of photos instead.
 - **Two directions.** Training needs both `G` and `F`, because an image that goes through both must come back close to the original. This cycle loss pushes the generators to keep the same leaf. The system uses `G` for the healed image and `F` for the warning image.
 - **The warning starts from the healed image.** `F` learned from healthy leaves, so a diseased photo is not the input that it expects. A healthy leaf needs no healing, so the pipeline sends the original photo.
-- **One pair for each disease.** Each pair learns one kind of damage. Early blight comes first, and Late blight or Bacterial spot may follow if time allows.
+- **One pair for each disease.** Each pair learns one kind of damage. Only Early blight is trained. Other diseases are future work.
 - **The -1 to 1 range stays inside.** The last layer is tanh, which gives values from -1 to 1. Conversion inside the module keeps that range away from the other components.
 - **A check before each call.** `available_diseases` lets the pipeline skip the images for a disease with no weights, instead of failing.
 
@@ -181,8 +225,9 @@ A new disease needs trained weights and an entry in `config.py`. With only one o
 - **Early blight is the only disease in `config.GAN_DISEASES` today.** The other eight diseases get a diagnosis and tips, but no images.
 - **A healthy leaf shows one disease only.** The pipeline uses the first available disease. This does not mean that the leaf is at risk of that disease.
 - **A missing `F.keras` is found too late.** `available_diseases` checks only for `G.keras`. See [Failure behavior](#failure-behavior).
-- **The generators can change more than the disease.** Training can cause color shifts, or similar output for every photo (mode collapse). Image quality is not measured yet.
+- **The generators can change more than the disease.** Training can cause color shifts, or similar output for every photo (mode collapse). In the full-system notebook, one healed image of two keeps a dark tip and has green smudges on the background.
+- **The warning image can be weak.** In the same notebook, it shows little or no disease for two of three leaves.
 - **The training photos come from a lab.** PlantVillage photos have plain backgrounds, so results on field photos may be worse.
 - **Output is small and square.** The module resizes every photo to 128 x 128, so a photo that is not square looks stretched or squashed.
-- **Training and prediction resize differently.** The CNN has the same limit. See [CNN limits](2-cnn.md#limits). CycleGAN training also enlarges each photo to 142 x 142, then cuts out a random 128 x 128 area.
-- **The CNN score is indirect evidence.** The CNN reports the percentage of 100 healed test images that it calls healthy. A high score shows that the CNN accepts the images, not that they are realistic. The result is TBD.
+- **Training and prediction resize differently.** Training uses `tf.image.resize`, and the module uses Pillow through `load_image`. The two methods can give different pixels when they shrink a photo. The effect is not measured.
+- **The CNN score is indirect evidence.** A high score shows that the CNN accepts the images, not that they are realistic. Nothing measures realism directly.

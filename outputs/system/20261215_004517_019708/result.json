@@ -1,0 +1,11 @@
+{
+  "usable_leaf": true,
+  "recon_error": 0.0022118026245055585,
+  "label": "Tomato___Late_blight",
+  "confidence": 0.5920284986495972,
+  "abstain": false,
+  "conflict": false,
+  "cnn_label": "Tomato___Late_blight",
+  "nlp_label": "Tomato___Target_Spot",
+  "tips": "This spreads fast in cool, damp weather. Pull up infected plants, seal them in bags and put them in the trash. Do not compost them. Give plants full sun (6-8 hours a day) and space caged plants 45-60 cm apart. Water the soil at the base in the morning, and keep the leaves dry."
+}

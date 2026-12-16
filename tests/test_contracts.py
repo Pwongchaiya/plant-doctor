@@ -52,3 +52,19 @@ def test_pipeline_keys():
     assert {"usable_leaf", "recon_error", "reconstruction"} <= r.keys()
     if r["usable_leaf"]:
         assert r["label"] in CLASSES and 0 <= r["confidence"] <= 1
+
+
+def test_pipeline_images(monkeypatch):
+    """make_images skips the images without trained weights, and returns them with a trained GAN."""
+    import mocks
+    import pipeline
+    disease, healthy = mocks.available_diseases()[0], CLASSES[pipeline.HEALTHY_IDX]
+
+    monkeypatch.setattr(pipeline, "gan_model", mocks)
+    monkeypatch.setattr(mocks, "available_diseases", list)
+    assert pipeline.make_images(IMG, disease) == {}
+    assert pipeline.make_images(IMG, healthy) == {}
+
+    monkeypatch.setattr(mocks, "available_diseases", lambda: [disease])
+    assert pipeline.make_images(IMG, disease).keys() == {"healed", "warning"}
+    assert pipeline.make_images(IMG, healthy).keys() == {"warning"}

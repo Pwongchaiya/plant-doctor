@@ -1,6 +1,6 @@
 # Open questions
 
-**This page is temporary.** It lists what the team has not decided yet. Delete it when every question has an answer.
+**This page is temporary.** Every question now has an answer, and the component pages have the details. This page stays only as a record, and the team can delete it.
 
 [System overview](0-overview.md) | [Glossary](README.md#glossary)
 
@@ -13,15 +13,15 @@
 | 1 | [Who is the merge owner?](#1-merge-owner) | Everyone | Phakphoom Wongchaiya owns the shared files and sets the final fusion values. Anyone can merge pull requests |
 | 2 | [Which descriptions can the paraphrase prompt use as examples?](#2-examples-in-the-paraphrase-prompt) | Daniel Rice | No. The paraphrases were written only from extension-service symptom knowledge and the PlantWild prompts, never from the evaluation set. The human evaluation set was later dropped (question 3) |
 | 3 | [How do we divide the 150 descriptions between validation and test?](#3-validation-and-test-split-for-text) | Daniel Rice | The team-written set was dropped. Val and test are held out from the machine-written text instead: near-duplicate prompts are grouped, then a class-stratified group split gives 77 val and 77 test sentences (about 14% each). If `human_eval.csv` is ever added, it is split 7 val and 8 test per class |
-| 4 | [Which model becomes `cnn.keras`?](#4-final-cnn-model) | Phakphoom Wongchaiya | |
-| 5 | [Which resize method does training use?](#5-resize-method-in-training) | Phakphoom Wongchaiya | Pillow. Training calls `preprocess.load_image`, the same resize the app uses |
-| 6 | [What do we use to choose the latent size?](#6-choice-of-latent-size) | Mohiveer Kahlon | |
-| 7 | [How do we build validation pairs and tune fusion?](#7-fusion-tuning-steps) | Phakphoom Wongchaiya | |
-| 8 | [Which fusion setting is best, and what if `fusion.json` is missing?](#8-fusion-trade-off-and-missing-file) | Phakphoom Wongchaiya | Missing file: use the placeholders and print a warning. The best setting is still open |
+| 4 | [Which model becomes `cnn.keras`?](#4-final-cnn-model) | Phakphoom Wongchaiya | MobileNetV2, trained on lab and garden photos |
+| 5 | [Which resize method does training use?](#5-resize-method-in-training) | Phakphoom Wongchaiya | Pillow for the CNN and the autoencoder. CycleGAN training uses `tf.image.resize` |
+| 6 | [What do we use to choose the latent size?](#6-choice-of-latent-size) | Mohiveer Kahlon | Validation error only. The result is 256 |
+| 7 | [How do we build validation pairs and tune fusion?](#7-fusion-tuning-steps) | Phakphoom Wongchaiya | Each `val` photo gets a random `val` description of the same class, and about 10% get a different class. Then a grid search, without the accuracy formula |
+| 8 | [Which fusion setting is best, and what if `fusion.json` is missing?](#8-fusion-trade-off-and-missing-file) | Phakphoom Wongchaiya | The best accuracy when fusion does not abstain, with at most 10% abstentions. Missing file: use the placeholders and print a warning |
 | 9 | [Does a healthy but uncertain result get a warning image?](#9-healthy-but-uncertain) | Everyone | No. The pipeline skips it |
-| 10 | [What if the CycleGAN trains at 64 x 64?](#10-cyclegan-at-64-x-64) | Daniel Merced | |
+| 10 | [What if the CycleGAN trains at 64 x 64?](#10-cyclegan-at-64-x-64) | Daniel Merced | Not needed. It trained at 128 x 128 |
 | 11 | [What is the `source` value for PlantWild prompts?](#11-source-value-for-plantwild-prompts) | Daniel Rice | `plantwild_gpt`. The other values are `paraphrase` (AI-written text) and `human` (reserved for a team-written evaluation set, which was not written). `real` is not used |
-| 12 | [Which keys does `thresholds.json` need?](#12-keys-in-thresholdsjson) | Mohiveer Kahlon | |
+| 12 | [Which keys does `thresholds.json` need?](#12-keys-in-thresholdsjson) | Mohiveer Kahlon | `threshold` is required, and `threshold_low` adds the low limit. `percentile`, `percentile_low` and `val_mse_mean` are records only |
 
 ## Details
 

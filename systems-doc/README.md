@@ -1,6 +1,6 @@
 # Plant Doctor system docs
 
-These pages show how the parts of Plant Doctor fit together. They are for the four people who build it. They describe the design, not results.
+These pages show how the parts of Plant Doctor fit together. They are for the four people who build it. They describe the design, the final settings and the main results. `REPORT.md` has the full results.
 
 ## Contents
 
@@ -14,7 +14,7 @@ These pages show how the parts of Plant Doctor fit together. They are for the fo
 | [CycleGAN](5-cyclegan.md) | Step 5. Healed and warning images |
 | [Technical walkthrough](https://pwongchaiya.github.io/plant-doctor/redesign/technical-walkthrough.html) | For engineers: five example cases, and the data, layers, failures and limits of each step. |
 | [Product story](https://pwongchaiya.github.io/plant-doctor/redesign/product-story.html) | For non-technical readers: one leaf, from start to finish. |
-| [Open questions](6-open-questions.md) | Temporary. What the team has not decided yet |
+| [Open questions](6-open-questions.md) | Temporary. The design questions and their answers |
 
 Step 6, care tips, is in the [overview](0-overview.md#app-and-care-tips).
 
@@ -37,23 +37,23 @@ Each component page has the same three parts:
 
 ## Build status
 
-"Built" means that the code exists. "Planned" means that the file is still a stub, so the commands that need it do not work yet.
+Every part is built, and the trained weights are in `models/`.
 
 | Part | Files | Owner | Status |
 |---|---|---|---|
 | Shared code | `src/config.py`, `src/contracts.py`, `src/preprocess.py`, `src/mocks.py` | Shared | Built |
 | Data and split scripts | `src/download_data.py`, `src/make_splits.py` | Phakphoom Wongchaiya | Built |
-| Autoencoder | `src/ae_model.py` | Mohiveer Kahlon | Planned |
-| CNN | `src/cnn_model.py` | Phakphoom Wongchaiya | Built |
-| NLP | `src/nlp_model.py` | Daniel Rice | Planned |
-| Fusion | `src/fusion.py` | Phakphoom Wongchaiya | Built, not tuned |
-| CycleGAN | `src/gan_model.py` | Daniel Merced | Planned |
+| Autoencoder | `src/ae_model.py`, `src/make_ae_anomalies.py` | Mohiveer Kahlon | Built and trained |
+| CNN | `src/cnn_model.py` | Phakphoom Wongchaiya | Built and trained |
+| NLP | `src/nlp_model.py`, `src/build_text_data.py` | Daniel Rice | Built and trained |
+| Fusion | `src/fusion.py` | Phakphoom Wongchaiya | Built and tuned |
+| CycleGAN | `src/gan_model.py` | Daniel Merced | Built, trained for Early blight only |
 | Care tips and pipeline | `src/care_tips.py`, `src/pipeline.py` | Phakphoom Wongchaiya | Built |
-| App | `app.py` | Phakphoom Wongchaiya | Planned |
+| App | `app.py` | Phakphoom Wongchaiya | Built |
 
-The contract tests in `tests/test_contracts.py` exist. Each one fails until its module is implemented.
+The contract tests in `tests/test_contracts.py` check every part.
 
-When you finish a part, change its status here and at the top of its page.
+When you change a part, update its page.
 
 ## Glossary
 
@@ -79,7 +79,7 @@ When you finish a part, change its status here and at the top of its page.
 | Disease | Any of the nine classes that are not healthy. In these docs, that includes spider mites, which are pests | [Overview](0-overview.md#what-the-system-does) |
 | Disease slug | The folder name for a disease: the part of the class name after `___`, in lower case | [CycleGAN](5-cyclegan.md#files) |
 | Display name | A readable class name, such as "Early blight". Only the app makes display names | [Overview](0-overview.md#app-and-care-tips) |
-| DistilBERT | A pretrained language model. It is an optional comparison for the LSTM, and the pipeline does not use it | [NLP](3-nlp.md) |
+| DistilBERT | A pretrained language model. It was an optional comparison for the LSTM. The team did not run it | [NLP](3-nlp.md) |
 | Embedding | A list of numbers that represents one token. Here it has 100 values | [NLP](3-nlp.md) |
 | Encoder, decoder | The two halves of the autoencoder. The encoder compresses the photo, and the decoder rebuilds it | [Autoencoder](1-autoencoder.md) |
 | Field photo | A photo taken where the plant grows, as in PlantDoc. PlantVillage photos come from a lab | [CNN](2-cnn.md#limits) |
@@ -94,7 +94,7 @@ When you finish a part, change its status here and at the top of its page.
 | Human-written evaluation set | The planned 150 team-written descriptions for validation and test. Dropped, because the team are not tomato experts. If `human_eval.csv` is added, `build_text_data.py` still uses it | [NLP](3-nlp.md#evaluation-split) |
 | Instance normalization | A layer that rescales the values of each image separately. The diagrams call it InstanceNorm | [CycleGAN](5-cyclegan.md) |
 | Label | The top class of the fused vector, as a full class name. In the split CSV files, `label` is the class index instead | [Fusion](4-fusion.md) |
-| Latent vector | The small list of numbers between the encoder and the decoder. The default length is 128 | [Autoencoder](1-autoencoder.md) |
+| Latent vector | The small list of numbers between the encoder and the decoder. The final length is 256 | [Autoencoder](1-autoencoder.md) |
 | LSTM | Long short-term memory. A layer that reads tokens in order | [NLP](3-nlp.md) |
 | Mock | A fake model that returns values with the correct shape and type. Use mocks before the real models are ready | [Fusion](4-fusion.md#test-it) |
 | Mode collapse | A training failure in which a generator gives similar output for every photo | [CycleGAN](5-cyclegan.md#limits) |
@@ -102,11 +102,11 @@ When you finish a part, change its status here and at the top of its page.
 | Normal leaf | A tomato leaf photo from any of the 10 classes, healthy or diseased. The opposite of an anomaly | [Autoencoder](1-autoencoder.md) |
 | Padding, mask | Padding fills a short text up to 40 tokens. The mask tells the LSTM to ignore it | [NLP](3-nlp.md) |
 | Paraphrase | A gardener-style description written by AI. Most go to training. A held-out part is used for validation and test | [NLP](3-nlp.md#files) |
-| Percentile | The 99th percentile is the value that 99% of the validation errors do not exceed | [Autoencoder](1-autoencoder.md#set-the-threshold) |
-| Placeholder | A value that is not tuned yet, such as the four fusion settings | [Fusion](4-fusion.md) |
-| PlantDoc | A public set of field photos, used to test the CNN | [CNN](2-cnn.md#limits) |
+| Percentile | The 99th percentile is the value that 99% of the validation errors do not exceed. It gives the high limit, and the 1st percentile gives the low limit | [Autoencoder](1-autoencoder.md#set-the-threshold) |
+| Placeholder | An untuned value. Fusion has four, and uses them only if `models/fusion.json` is missing | [Fusion](4-fusion.md) |
+| PlantDoc | A public set of field photos, used to train and test the CNN | [CNN](2-cnn.md#limits) |
 | PlantVillage | The public set of lab photos that the image models train on | [CNN](2-cnn.md) |
-| PlantWild | The public dataset that supplies the GPT-generated training prompts | [NLP](3-nlp.md#files) |
+| PlantWild | The public dataset that supplies the GPT-generated prompts | [NLP](3-nlp.md#files) |
 | Probability vector | 10 float32 values that add up to 1, in `config.CLASSES` order. `p_img` comes from the CNN, and `p_txt` comes from the NLP model | [Overview](0-overview.md#component-inputs-and-outputs) |
 | Reconstruction | The photo as the autoencoder rebuilds it | [Autoencoder](1-autoencoder.md) |
 | Reconstruction error | The mean squared error between the photo and its reconstruction, on the 0 to 1 scale | [Autoencoder](1-autoencoder.md) |
@@ -116,7 +116,7 @@ When you finish a part, change its status here and at the top of its page.
 | Split | One of the `train`, `val` (validation) and `test` parts of the data. Image splits keep all photos of one leaf in the same part | [CNN](2-cnn.md#files) |
 | Tanh | A function whose output is from -1 to 1. It is the last step of each generator | [CycleGAN](5-cyclegan.md) |
 | Test pair | A `test` photo and a `test` description, used to evaluate the full system | [Fusion](4-fusion.md#tune-the-weights-and-abstain-limits) |
-| Threshold | The highest reconstruction error that `check_leaf` accepts | [Autoencoder](1-autoencoder.md#set-the-threshold) |
+| Threshold | A limit for the reconstruction error. `check_leaf` accepts an error from the low limit to the high limit | [Autoencoder](1-autoencoder.md#set-the-threshold) |
 | Token | One word of the text, after the vectorizer splits it | [NLP](3-nlp.md) |
 | Top class | The class with the highest value in a probability vector. That value is the top probability | [Fusion](4-fusion.md) |
 | Transfer learning | Training that starts from a model already trained on other data, such as MobileNetV2 | [CNN](2-cnn.md) |
@@ -125,5 +125,5 @@ When you finish a part, change its status here and at the top of its page.
 | Uniform vector | A probability vector with 0.1 for every class. The NLP model returns it for empty text | [NLP](3-nlp.md) |
 | Validation pair | A `val` photo and a `val` description, used to tune fusion | [Fusion](4-fusion.md#tune-the-weights-and-abstain-limits) |
 | Vectorizer | The layer that turns text into token numbers. It is saved inside the NLP model | [NLP](3-nlp.md) |
-| Vocabulary | The words that the vectorizer knows, at most 5,000 entries | [NLP](3-nlp.md) |
+| Vocabulary | The words that the vectorizer knows. The final model has 490 entries | [NLP](3-nlp.md) |
 | Warning image | The output of `show_disease`: an AI-generated illustration of the leaf with signs of a disease | [CycleGAN](5-cyclegan.md) |
