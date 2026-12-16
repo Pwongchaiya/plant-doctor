@@ -239,3 +239,29 @@ On real garden photos, the CNN got only 48.2% right. It is our best component, b
 - **Dark photos pass the input check.** We darkened 200 val photos strongly, and the low limit rejected about 3% of them. The improvement is a simple brightness check before the autoencoder.
 
 ### 6. Ethics: risks, misuse, safeguards
+
+A wrong answer from Plant Doctor can cost someone a plant. To see why this matters, imagine the same design used to find skin cancer. No system is free of errors, but there a missed case could cost a life.
+
+**Risks**
+
+- **The input check can reject the wrong photos.** For skin cancer, a badly chosen limit could turn away a photo of a real cancer. Ours rejected a sharp close-up of a spotted leaf because it did not look like our lab photos.
+- **Lab results can mislead.** Our CNN got 93.4% right on lab photos but only 48.2% on garden photos. A skin model trained on one type of clean photo, or mostly on one skin tone, could fail the same way on real patients.
+- **The text model can be misled by wording.** A patient might write "itchy mole" and leave out that it is growing or bleeding, so the system would miss an important sign. In one of our tests, adding "leaf edges are brown and dry" to a description changed the answer from Early blight to Late blight.
+- **A mismatch between the photo and the text can be dangerous.** If a doctor's note is too short, or the model misreads it, the text can disagree with the photo. Fusion can then fail in two ways. It can answer "uncertain", which delays care, or the wrong model can win, which gives a misdiagnosis. We saw a mild version of this: one typed description lowered a correct Early blight answer from 76% to 56% confidence.
+- **Fewer refusals also means more risk.** We tuned our system to refuse less often, from 27.1% to 9.6% of validation pairs. That is reasonable for tomatoes. For skin cancer, we would accept more refusals and send those cases to a specialist.
+- **Confident answers can be wrong.** This happened for 45 of our 2,731 validation pairs. A gardener could use the wrong treatment or miss a disease that spreads fast, such as Late blight.
+
+**Misuse**
+
+- People could treat the result as an expert's diagnosis.
+- They could mistake the CycleGAN images for real photos or a forecast. With skin cancer, a fake "healed" picture could give a patient false hope.
+- Someone could use the system on other plants, or even on skin, which it was never trained for.
+
+**Safeguards**
+
+- The autoencoder stops many unusable photos, but not all.
+- The system says "uncertain" when confidence is low or the photo and text strongly disagree. It then sends the user to a local extension office.
+- The app shows its confidence and what each model said.
+- The images are labeled "AI-generated illustration".
+
+These safeguards are enough for a student project about tomatoes, but not for medicine. A medical version would need varied patient data, testing in real clinics, limits chosen to avoid missed cancers, and a doctor making the final decision. When the photo and text disagree, it should show both answers, ask for more detail, and send the case to a specialist.
