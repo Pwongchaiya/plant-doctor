@@ -146,7 +146,7 @@ With `save=True`, which is the default, the pipeline writes to `outputs/system/<
 
 Only the app turns class names into display names. For example, it shows `Tomato___Early_blight` as "Early blight".
 
-**Care tips.** `src/care_tips.py` holds advice that the team writes by hand from extension-service pages. `TIPS` has one entry for each class, and `GENERAL` applies to every plant. A confident result gets both. An uncertain result gets `GENERAL` only.
+**Care tips.** `src/care_tips.py` holds fixed advice text. AI wrote it, based on the extension-service pages listed in the README. `TIPS` has one entry for each class, and `GENERAL` applies to every plant. A confident result gets both. An uncertain result gets `GENERAL` only.
 
 ## Results and limits
 
