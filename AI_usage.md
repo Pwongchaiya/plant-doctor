@@ -37,3 +37,9 @@ Log every prompt: tool, purpose, prompt summary, what was kept, what was changed
 | Claude Code | Result review and fixes | Review the run; fix epoch logging; measure artifacts; add a median filter to `heal` | Logging fix, filter, artifact findings | Checked noise levels and CNN labels on the saved grids |
 
 ## Mohiveer Kahlon (Autoencoder)
+
+| Tool | Purpose | Prompt summary | Kept | Changed or verified |
+|---|---|---|---|---|
+| Claude Code | Experiment scaffolding | Set up the sweep loops, plots and threshold maths in the notebook | Sweep table, error histogram, latent plot | Ran it on a Colab L4; checked each experiment produced output |
+| Claude Code | Anomaly set | Build the seven damaged-photo kinds and the non-leaf group | Damage functions, group table | Rejected upscaled 32×32 non-leaf photos for Imagenette; checked each kind still looks damaged at 128×128 |
+| Claude Code | Result review and fixes | Review the run; explain why damaged leaves pass the gate; add a lower bound; strip the optimizer from `ae.keras` | Two-sided threshold, 39 MB model | Checked the blur error against the leaf mean in `anomaly_groups.csv` |
