@@ -233,6 +233,115 @@ We picked MobileNetV2 because users take photos in gardens. The garden gain is a
 
 ### Autoencoder
 
+## Overview
+
+The autoencoder decides whether a photo is worth diagnosing, before any other model runs. It is a convolutional autoencoder trained on tomato leaves only, so it rebuilds a leaf well and rebuilds anything else badly. The rebuilding error is the gate. We ran a baseline, three sweeps, a threshold study and one final training run. `notebooks/04_ae.ipynb` has the full record.
+
+## Data
+
+| Set | Source | Photos | Used for |
+|---|---|---|---|
+| Train | PlantVillage tomato | 12,681 | Training |
+| Val | PlantVillage tomato | 2,731 | Model choice, threshold |
+| Test | PlantVillage tomato | 2,748 | False-rejection rate |
+| Anomalies | Imagenette + damaged test leaves | 503 | Gate evaluation only |
+
+- Training uses all 10 classes, healthy and diseased. A gate trained on healthy leaves alone would reject the photos that most need a diagnosis.
+- The anomaly set is 300 non-leaf photographs and 203 real tomato leaves damaged seven ways: out of focus, shaken, too dark, blown out, too close, compression-crushed and half covered. `src/make_ae_anomalies.py` builds it.
+- The damaged leaves come from the test split, so the model never saw them clean.
+- Nothing in the anomaly set was used to train the model or to place the threshold. It is measured once, at the end.
+
+## How we score it
+
+There is no label saying "this photo is usable", so the signal is the reconstruction error: the mean squared difference between the photo and its rebuild, on a 0 to 1 scale, averaged over all pixels and channels. `ae_model.photo_errors` computes it, and `check_leaf` and the threshold search both call that same function.
+
+## Experiments
+
+Colab L4 GPU, 25-epoch budget per screen, best epoch by val loss.
+
+| # | Experiment | Result |
+|---|---|---|
+| 1 | Baseline: latent 128, 4 blocks, BatchNorm | Val MSE 0.003983, test 0.003822 |
+| 2 | Latent size 32 / 64 / 128 / 256 | 0.006794 / 0.005237 / 0.004223 / 0.003124. Error fell throughout, 256 chosen |
+| 3 | 3 vs 4 blocks × BatchNorm on/off | 4 blocks + BatchNorm best at 0.003070, and 9.8M parameters against 17.1M for 3 blocks |
+| 4 | Denoising at 0.05 / 0.1 / 0.2 | 0.1 best. Small gain, not shipped |
+| 5 | Threshold and anomaly evaluation | ROC AUC 0.738, 49.9% of anomalies caught |
+| 6 | Latent space (PCA then t-SNE) | Dark and covered photos cluster outside the leaves |
+| 7 | Two-sided threshold | Written, not run |
+
+Three blocks use more parameters than four because each block halves the image. Four blocks leave 16,384 numbers to connect to the latent vector; three leave 32,768, and that connection is where most of the parameters are.
+
+## Final model
+
+Four encoder blocks (32, 64, 128, 256 filters, stride 2, ReLU, BatchNorm), a 256-number latent vector, and a mirrored decoder ending in a sigmoid. 9,775,747 parameters, trained 29 epochs in 9.9 minutes. `models/ae/ae.keras` is 39 MB saved without optimizer state; the encoder half ships separately as `encoder.keras` for the latent plots.
+
+## Threshold
+
+The cutoff is the 99th percentile of the validation leaf errors: **0.00904**. No anomaly is involved, so about 1% of validation leaves sit above it by construction.
+
+## Results
+
+| Measure | Value |
+|---|---|
+| Test reconstruction MSE | 0.00306 (median 0.00327, max 0.01846 on the baseline) |
+| Validation leaves above the threshold | 1.03% (1% by design) |
+| Held-out leaves wrongly rejected | 0.47% |
+| Anomalies caught | 50.9% |
+| ROC AUC | 0.730 |
+
+### Rejection by anomaly group (503 photos, ship model)
+
+| Group | Photos | Mean error | Caught |
+|---|---|---|---|
+| Non-leaf | 300 | 0.01515 | 77.7% |
+| Blown out | 29 | 0.01139 | 62.1% |
+| Too close | 29 | 0.00377 | 0.0% |
+| Covered | 29 | 0.00236 | 0.0% |
+| Crushed | 29 | 0.00216 | 0.0% |
+| Shaken | 29 | 0.00106 | 0.0% |
+| Dark | 29 | 0.00105 | 0.0% |
+| Blurred | 29 | 0.00062 | 0.0% |
+
+For reference, a real leaf averages 0.00319.
+
+## Findings
+
+- The gate works on non-leaf photos (77.7% caught) and fails on damaged leaves (18 of 203 caught, all of them the blown-out ones).
+- The reason is the direction of the error. A blurred leaf scores 0.00062 against 0.00319 for a real leaf. A photo holding almost no detail is easier to rebuild than a leaf, so its error lands below the leaves rather than above them, where a one-sided threshold cannot see it. Blown-out photos are the exception because overexposure pushes pixels to pure white, which is far from anything the model trained on.
+- The t-SNE plot shows dark and covered photos in tight clusters outside the leaf cloud, so those photos are separable. The weak part is the one-sided test on reconstruction error, not the model.
+- Bigger latent vectors rebuilt better across the whole range we tried. 256 was the largest tested, so we did not find where it stops helping. A latent vector wide enough to rebuild anything would destroy the gate.
+- Reconstructions keep leaf shape, background and large disease patterns such as the late blight patch and yellow leaf curl's margins. They lose fine speckling such as Septoria's spots. Target spot had the highest mean error of any class.
+- Denoising gave a real but small gain (0.003647 against 0.003794 when rebuilding a clean original from a noisy input) and was not shipped.
+
+## The two-sided threshold
+
+Experiment 7 adds a lower bound at the 1st percentile of the validation leaves, so a photo is refused when it rebuilds too badly or suspiciously well. `check_leaf` reads both bounds, and a `thresholds.json` without `threshold_low` keeps the old one-sided behaviour. `models/ae/thresholds.json` now carries `threshold_low` **0.00078**, which is above the blurred group's mean. Experiment 7 itself was not run, so the cost in extra good-leaf refusals is not measured here; the full-system notebook reports that the lower bound rejects many blurred photos and about 3% of strongly darkened ones.
+
+## Input and upstream dependencies
+
+- **Input:** one uint8 RGB photo `(H, W, 3)`, or a file path. `preprocess.load_image` resizes to 128×128 without cropping and scales to [0, 1].
+- Nothing runs before it. `pipeline.run` calls `check_leaf` first (`src/pipeline.py:59`).
+- It uses `preprocess.load_image`, `config.CNN_SIZE` and `config.MODEL_DIR`. Training uses the split CSVs from `src/make_splits.py`.
+- Open question 5 settled on Pillow for resizing, and the notebook's loader calls `load_image`, so the threshold and the live check see the same pixels.
+
+## Output and downstream dependencies
+
+- `check_leaf(img)` returns `(usable, error)`. `reconstruct(img)` returns a `(128, 128, 3)` uint8 image.
+- `usable_leaf`, `recon_error` and `reconstruction` are always in the result (`src/pipeline.py:61-63`).
+- When the photo is refused the pipeline returns immediately (`src/pipeline.py:65-66`), so the CNN, the NLP model, fusion and the CycleGAN never run. The app shows "Please try another photo" with the error.
+- `reconstruct` accepts and rejects nothing. It returns an image for refused photos too, so the user can see what the model made of their photo.
+- `tests/test_contracts.py::test_ae` checks the return types and the image shape. `tests/test_ae_anomalies.py` checks that each damage kind still looks damaged at 128×128.
+
+## Limitations
+
+- Six of the seven damage kinds are caught at 0% by the shipped one-sided threshold, and the two-sided fix is not measured in this notebook.
+- All training and evaluation photos are PlantVillage lab photos, so the behaviour on garden photos is unknown; the full-system notebook found a sharp close-up of a spotted leaf on a blue background scored 0.032 and was rejected.
+- Raising the threshold is not a fix, because non-leaf photos average 0.015 and would pass too.
+- The anomaly set has no leaves from other crops, so a healthy maize leaf might score low and pass, and that case is untested.
+- The damaged leaves are copies of leaves that also appear clean in the test group, so the two groups are not statistically independent.
+- We did not measure whether refusals fall more often on diseased leaves than healthy ones, which matters because diseased leaves are harder to rebuild.
+- 256 was the widest latent vector and 4 the deepest model we tried, so neither sweep found its turning point.
+
 ### Full system
 
 **Overview.** The full system runs the autoencoder check, the CNN, the NLP model, fusion, the care tips and the CycleGAN in one call. `app.py` shows the result. `notebooks/05_full_system.ipynb` has the full record.
